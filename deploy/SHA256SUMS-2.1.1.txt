@@ -1,0 +1,2 @@
+ceac52619c4d3ee723e16e5628205084ac54389cf426040dc1876ffb71e7dc59  cosmic-atlas-windows-x64.exe
+20fad164f4dbf8a39e47a06ce5c50c0b2a6a28fcf93071b407b9b0c0155eb518  cosmic-atlas-android.apk

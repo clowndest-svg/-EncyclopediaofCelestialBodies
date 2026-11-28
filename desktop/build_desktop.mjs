@@ -28,7 +28,10 @@ for (const file of ['cosmic_atlas_3_0.html', 'encyclopedia-catalog.js']) {
 fs.mkdirSync(path.join(STAGE, '.work'), { recursive: true });
 fs.copyFileSync(path.join(ROOT, '.work', 'sandbox-schema.mjs'), path.join(STAGE, '.work', 'sandbox-schema.mjs'));
 copyRecursive(path.join(ROOT, 'models'), path.join(STAGE, 'models'));
-copyRecursive(path.join(ROOT, 'desktop'), path.join(STAGE, 'desktop'));
+fs.mkdirSync(path.join(STAGE, 'desktop'), { recursive: true });
+for (const file of ['main.cjs', 'preload.cjs', 'cosmos.ico']) {
+  fs.copyFileSync(path.join(ROOT, 'desktop', file), path.join(STAGE, 'desktop', file));
+}
 copyRecursive(path.join(ROOT, 'node_modules'), path.join(STAGE, 'node_modules'));
 
 // Prune optional DB drivers (desktop uses local SQLite only) and non-runtime docs/types/tests to speed up portable extraction
@@ -51,28 +54,22 @@ function pruneNonRuntimeFiles(dir) {
       } else {
         pruneNonRuntimeFiles(full);
       }
-    } else if (/\.(md|markdown|ts|tsx|map|flow)$/i.test(ent.name) || /^(license|licence|changelog|history|readme)/i.test(ent.name)) {
+    } else if (!/^(license|licence|notice|copying)/i.test(ent.name) && (/\.(md|markdown|ts|tsx|map|flow)$/i.test(ent.name) || /^(changelog|history|readme)/i.test(ent.name))) {
       fs.rmSync(full, { force: true });
     }
   }
 }
 pruneNonRuntimeFiles(path.join(STAGE, 'node_modules'));
 
-// Copy server runtime excluding tests and user's local sandbox-saves.sqlite
-fs.mkdirSync(path.join(STAGE, 'server', 'data'), { recursive: true });
-for (const entry of fs.readdirSync(path.join(ROOT, 'server'))) {
-  if (entry === 'tests') continue;
-  const src = path.join(ROOT, 'server', entry);
-  const dst = path.join(STAGE, 'server', entry);
-  if (entry === 'data') {
-    for (const d of fs.readdirSync(src)) {
-      if (d.startsWith('sandbox-saves.sqlite') || d.startsWith('catalog.sqlite') || d === 'source-downloads') continue;
-      const p = path.join(src, d);
-      if (fs.statSync(p).isFile()) fs.copyFileSync(p, path.join(dst, d));
-    }
-  } else {
-    copyRecursive(src, dst);
-  }
+// Only public catalog assets may cross from server/data into a portable release.
+const serverDir = path.join(STAGE, 'server');
+fs.mkdirSync(path.join(serverDir, 'data'), { recursive: true });
+for (const file of ['index.mjs', 'catalog.mjs', 'storage.mjs', 'sandbox-store.mjs']) {
+  fs.copyFileSync(path.join(ROOT, 'server', file), path.join(serverDir, file));
+}
+for (const file of ['catalog-real.json', 'catalog-curated.json', 'catalog-imagined.json',
+  'catalog-manifest.json', 'catalog-offline-core.json', 'catalog-sources.json', 'catalog-summary.json', 'LICENSE-catalog.md']) {
+  fs.copyFileSync(path.join(ROOT, 'server', 'data', file), path.join(serverDir, 'data', file));
 }
 
 const rootPkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -80,7 +77,7 @@ const desktopDeps = Object.fromEntries(Object.entries(rootPkg.dependencies || {}
 const stagePkg = {
   name: 'cosmic-atlas-sandbox2',
   productName: '万象寰宇-宇宙沙盘2',
-  version: '2.0.0',
+  version: '2.1.1',
   description: '万象寰宇 · 宇宙沙盘 2 & 25,262 条星海百科桌面独立版',
   author: 'Cosmic Atlas Studio',
   main: 'desktop/main.cjs',

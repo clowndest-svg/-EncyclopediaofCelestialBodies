@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,11 +14,16 @@ const BT = path.join(SDK, 'build-tools', '35.0.0');
 const ANDROID_JAR = path.join(SDK, 'platforms', 'android-35', 'android.jar');
 
 const JAVAC = path.join(JAVA_HOME, 'bin', 'javac.exe');
-const KEYTOOL = path.join(JAVA_HOME, 'bin', 'keytool.exe');
 const AAPT2 = path.join(BT, 'aapt2.exe');
 const D8 = path.join(BT, 'd8.bat');
 const ZIPALIGN = path.join(BT, 'zipalign.exe');
-const APKSIGNER = path.join(BT, 'apksigner.bat');
+const SIGNER_JAR = path.join(BT, 'lib', 'apksigner.jar');
+const JAVA = path.join(JAVA_HOME, 'bin', 'java.exe');
+const keystore = process.env.COSMIC_ANDROID_KEYSTORE || path.join(ANDR, 'cosmic-release.jks');
+const alias = process.env.COSMIC_ANDROID_KEY_ALIAS || 'cosmic';
+if (!fs.existsSync(keystore) || !process.env.COSMIC_ANDROID_KEYSTORE_PASSWORD) {
+  throw new Error('Set COSMIC_ANDROID_KEYSTORE and COSMIC_ANDROID_KEYSTORE_PASSWORD for the existing release signer.');
+}
 
 function run(cmd) {
   execSync(cmd, { stdio: 'inherit' });
@@ -93,12 +98,11 @@ run(`python "${dexPyPath}"`);
 
 run(`"${ZIPALIGN}" -f -p 4 "${unalignedApk}" "${alignedApk}"`);
 
-const keystore = path.join(ANDR, 'cosmic-release.jks');
-if (!fs.existsSync(keystore)) {
-  run(`"${KEYTOOL}" -genkeypair -v -keystore "${keystore}" -alias cosmic -keyalg RSA -keysize 2048 -validity 10000 -storepass cosmic123 -keypass cosmic123 -dname "CN=CosmicAtlas,O=CosmicStudio,C=CN"`);
-}
-run(`"${APKSIGNER}" sign --ks "${keystore}" --ks-key-alias cosmic --ks-pass pass:cosmic123 --key-pass pass:cosmic123 --out "${finalApk}" "${alignedApk}"`);
-run(`"${APKSIGNER}" verify --print-certs "${finalApk}"`);
+const keyPassword = process.env.COSMIC_ANDROID_KEY_PASSWORD ? 'COSMIC_ANDROID_KEY_PASSWORD' : 'COSMIC_ANDROID_KEYSTORE_PASSWORD';
+execFileSync(JAVA, ['-jar', SIGNER_JAR, 'sign', '--ks', keystore, '--ks-key-alias', alias,
+  '--ks-pass', 'env:COSMIC_ANDROID_KEYSTORE_PASSWORD', '--key-pass', 'env:' + keyPassword, '--out', finalApk, alignedApk],
+{ stdio: 'inherit' });
+execFileSync(JAVA, ['-jar', SIGNER_JAR, 'verify', '--print-certs', finalApk], { stdio: 'inherit' });
 
 fs.rmSync(WORK, { recursive: true, force: true });
 const mb = (fs.statSync(finalApk).size / (1024 * 1024)).toFixed(2);

@@ -1,0 +1,29 @@
+<dialog id="cosmic-account-dialog" aria-labelledby="cosmic-account-title">
+  <section class="cosmic-account-card">
+    <header><h2 id="cosmic-account-title">账号与存档</h2><button id="cosmic-account-close" type="button" aria-label="关闭">×</button></header>
+    <p id="cosmic-account-summary"></p>
+    <form id="cosmic-account-form">
+      <label>账号<input id="cosmic-account-name" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" placeholder="字母、数字或下划线"></label>
+      <label>密码<input id="cosmic-account-password" type="password" autocomplete="current-password" required minlength="10" maxlength="256" placeholder="至少 10 个字符"></label>
+      <div class="cosmic-account-actions"><button type="submit" value="login">登录</button><button type="submit" value="register">注册</button></div>
+    </form>
+    <button id="cosmic-account-logout" type="button" hidden>退出账号</button>
+    <p id="cosmic-account-status" role="status" aria-live="polite"></p>
+  </section>
+</dialog>
+<style>
+#cosmic-account-dialog{width:min(92vw,410px);max-height:90dvh;overflow:auto;margin:auto;color:#e8eef9;background:#0c1422;border:1px solid #795d37;border-radius:16px;box-shadow:0 20px 70px #000b}
+#cosmic-account-dialog::backdrop{background:#02050bd9}
+.cosmic-account-card{display:grid;gap:14px;padding:20px;font:14px/1.5 system-ui,sans-serif}
+.cosmic-account-card header,.cosmic-account-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cosmic-account-card h2{font-size:18px;font-weight:650}
+.cosmic-account-card p{color:#bfcbdd;margin:0}
+.cosmic-account-card form:not([hidden]),.cosmic-account-card label{display:grid;gap:9px}
+.cosmic-account-card input,.cosmic-account-card button{min-height:38px;border-radius:8px;padding:6px 10px;background:#152033;border:1px solid #54627a;color:#eff4fc;font:inherit}
+.cosmic-account-card input{width:100%;font-size:16px}
+.cosmic-account-card button:not([disabled]):hover{background:#253754}
+.cosmic-account-card button:disabled{opacity:.6}
+.cosmic-account-actions button{flex:1}
+#cosmic-account-status:empty{display:none}
+#cosmic-account-status{color:#ffdb91}
+</style>

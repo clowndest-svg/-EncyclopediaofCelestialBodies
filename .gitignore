@@ -23,3 +23,5 @@ desktop/cosmos.ico
 dist_apk/
 android/_build/
 android/cosmic-release.jks
+.agents/handoff/
+release-qa/

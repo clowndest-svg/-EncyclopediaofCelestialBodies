@@ -133,7 +133,7 @@
 
         <!-- 标签3：我的自定义宇宙存档（SQLite 持久化） -->
         <div id="sb-tab-saves" class="sb-panel-body" hidden>
-          <div class="sb-section-label">保存当前宇宙到服务器 SQLite</div>
+          <div class="sb-section-label">保存当前宇宙 · 游客存本机，账号存云端</div>
           <div class="sb-save-form">
             <input id="sb-save-name" type="text" maxlength="40" placeholder="给你的宇宙起个名字…">
             <button id="sb-save-btn" class="sb-btn sb-btn-accent">保存</button>

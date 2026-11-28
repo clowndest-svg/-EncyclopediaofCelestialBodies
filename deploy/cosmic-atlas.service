@@ -1,0 +1,28 @@
+[Unit]
+Description=Cosmic Atlas public downloads and account API
+Requires=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=cosmic-atlas
+StateDirectoryMode=0700
+WorkingDirectory=/opt/cosmic-atlas/current
+Environment=COSMIC_ACCOUNT_DATA=/var/lib/cosmic-atlas
+Environment=COSMIC_ACCOUNT_HOST=172.17.0.1
+Environment=COSMIC_ACCOUNT_PORT=19091
+Environment=COSMIC_PROXY_NETWORK=172.17.0.0/16
+Environment=COSMIC_DOWNLOAD_DIR=/opt/cosmic-atlas/current/public
+ExecStart=/opt/cosmic-atlas/runtime/node_modules/node-linux-x64/bin/node /opt/cosmic-atlas/current/server/account-service.mjs
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=20
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

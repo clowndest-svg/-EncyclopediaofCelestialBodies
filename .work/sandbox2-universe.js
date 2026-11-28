@@ -221,6 +221,11 @@
       for(const [id,key] of [['sb-tog-trails','showTrails'],['sb-tog-hz','showHZ'],['sb-tog-grid','showGrid'],['sb-tog-vel','showVel'],['sb-tog-labels','showLabels']]) sb$(id).setAttribute('aria-pressed',String(sb[key]));
       sb$('sb-pause-btn').setAttribute('aria-pressed',String(sb.paused));sb$('sb-pause-btn').textContent=sb.paused?'▶ 继续':'Ⅱ 暂停';
     }
+    function sbSetMobilePanel(panel) {
+      sb$('sandbox-modal').dataset.mobilePanel = panel;
+      sb$('sb-mobile-library').setAttribute('aria-pressed', String(panel === 'library'));
+      sb$('sb-mobile-inspector').setAttribute('aria-pressed', String(panel === 'inspector'));
+    }
     function sbBindExtendedControls() {
       const narrow=window.innerWidth<=760;
       sb.sizeMode='illustrative';sb.flightMode=!narrow;sbBindTelemetry();
@@ -235,7 +240,9 @@
       if(sideBtn) sideBtn.onclick=()=>{sbCancelInteraction();sb.followBody=null;sb$('sb-follow-btn')?.setAttribute('aria-pressed','false');const d=Math.max(40,sb.camera.position.distanceTo(sb.controls.target));sb.camera.position.copy(sb.controls.target).add(new THREE.Vector3(0,d*0.14,d));sb.controls.update();};
       if(clrBtn) clrBtn.onclick=()=>{sbLoadPreset('blank');sbToast('🧹 已清空画布，可以自由创造全新宇宙！');};
       sb$('sb-size-mode').onchange=e=>{sb.sizeMode=e.target.value;sbApplySizeMode();sbSyncInspector();};
-      for(const [id,panel] of [['sb-mobile-library','library'],['sb-mobile-inspector','inspector']]) sb$(id).onclick=()=>{const shell=sb$('sandbox-modal');const next=shell.dataset.mobilePanel===panel?'':panel;shell.dataset.mobilePanel=next;sb$('sb-mobile-library').setAttribute('aria-pressed',String(next==='library'));sb$('sb-mobile-inspector').setAttribute('aria-pressed',String(next==='inspector'));};
+      for (const [id, panel] of [['sb-mobile-library', 'library'], ['sb-mobile-inspector', 'inspector']]) {
+        sb$(id).onclick = () => sbSetMobilePanel(sb$('sandbox-modal').dataset.mobilePanel === panel ? '' : panel);
+      }
       document.querySelectorAll('[data-sb-cosmos]').forEach(button=>button.onclick=()=>sbLoadPreset(button.dataset.sbCosmos));
       document.querySelectorAll('[data-sb-fly]').forEach(button=>{
         const stepOnce=()=>{

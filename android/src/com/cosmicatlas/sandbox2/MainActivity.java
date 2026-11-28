@@ -1,10 +1,11 @@
 package com.cosmicatlas.sandbox2;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -45,32 +46,39 @@ public class MainActivity extends Activity {
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setDatabaseEnabled(true);
-        s.setAllowFileAccess(true);
-        s.setAllowContentAccess(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(true);
         s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            s.setSafeBrowsingEnabled(false);
-        }
 
         final AssetManager assets = getAssets();
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("https".equals(uri.getScheme()) && "cosmic.app".equalsIgnoreCase(uri.getHost())) return false;
+                if (request.isForMainFrame() && "https".equals(uri.getScheme())) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+                    catch (ActivityNotFoundException ignored) { }
+                }
+                return true;
+            }
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri != null && "cosmic.app".equalsIgnoreCase(uri.getHost())) {
+                if (uri != null && "https".equals(uri.getScheme()) && "cosmic.app".equalsIgnoreCase(uri.getHost())) {
                     String path = uri.getPath();
                     if (path == null || path.equals("/") || path.isEmpty()) {
                         path = "/cosmic_atlas_3_0.html";
                     }
                     if (path.startsWith("/api/")) {
                         Map<String, String> headers = new HashMap<>();
-                        headers.put("Access-Control-Allow-Origin", "*");
+                        headers.put("X-Content-Type-Options", "nosniff");
                         return new WebResourceResponse(
                             "application/json",
                             "utf-8",
@@ -86,9 +94,11 @@ public class MainActivity extends Activity {
                         String mime = guessMime(assetPath);
                         String enc = mime.startsWith("text/") || mime.contains("javascript") ? "utf-8" : null;
                         Map<String, String> headers = new HashMap<>();
-                        headers.put("Access-Control-Allow-Origin", "*");
+                        headers.put("X-Content-Type-Options", "nosniff");
                         return new WebResourceResponse(mime, enc, 200, "OK", headers, is);
-                    } catch (Exception ignored) {
+                    } catch (java.io.IOException ignored) {
+                        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                            new HashMap<>(), new ByteArrayInputStream(new byte[0]));
                     }
                 }
                 return super.shouldInterceptRequest(view, request);
@@ -136,12 +146,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            setContentView(new View(this));
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onBackPressed() {
         if (webView != null) {
             webView.evaluateJavascript(
-                "(function(){var qb=document.getElementById('book-quiz-modal');if(qb&&!qb.hidden){qb.hidden=true;return '1';}" +
+                "(function(){var ad=document.getElementById('cosmic-account-dialog');if(ad&&ad.open){ad.close();return '1';}var qb=document.getElementById('book-quiz-modal');if(qb&&!qb.hidden){qb.hidden=true;return '1';}" +
                 "var cb=document.getElementById('cosmic-book');if(cb&&cb.open){document.getElementById('book-close')?.click();return '1';}" +
-                "var sb=document.getElementById('sandbox-modal');if(sb&&sb.open){document.getElementById('sb-exit-btn')?.click();return '1';}" +
+                "var sb=document.getElementById('sandbox-modal');if(sb&&sb.open){document.getElementById('sb-close')?.click();return '1';}" +
                 "return '0';})()",
                 value -> {
                     if (!"\"1\"".equals(value)) {

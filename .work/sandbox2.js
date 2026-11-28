@@ -97,10 +97,8 @@
       achievements: new Set()
     };
 
-    try {
-      const savedAch = JSON.parse(localStorage.getItem('cosmic-sb-ach') || '[]');
-      if (Array.isArray(savedAch)) savedAch.forEach(a => sb.achievements.add(a));
-    } catch {}
+    const sbAchievementsInFlight = new Set();
+    let sbAchievementRetryAt = 0;
 
     const sb$ = id => document.getElementById(id);
 
@@ -111,13 +109,29 @@
       sb._toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
     }
 
-    function sbUnlockAch(id) {
-      if (sb.achievements.has(id)) return;
-      sb.achievements.add(id);
-      try { localStorage.setItem('cosmic-sb-ach', JSON.stringify([...sb.achievements])); } catch {}
-      const meta = SB_ACHIEVEMENTS.find(a => a.id === id);
-      if (meta) sbToast(`🏆 解锁宇宙成就：${meta.icon} ${meta.title}！`);
-      sbRenderAchievements();
+    async function sbUnlockAch(id) {
+      if (sb.achievements.has(id) || sbAchievementsInFlight.has(id) || Date.now() < sbAchievementRetryAt) return;
+      const account = typeof cosmicAccount === 'undefined' ? null : cosmicAccount;
+      const identity = account?.generation;
+      sbAchievementsInFlight.add(id);
+      try {
+        if (account?.active) await account.mark('achievements', id);
+        else if (account) {
+          await account.updateGuestList('cosmic-sb-ach', ids => [...new Set([...ids, id])]);
+        }
+        if (identity !== account?.generation) return;
+        sb.achievements.add(id);
+        const meta = SB_ACHIEVEMENTS.find(a => a.id === id);
+        if (meta) sbToast(`🏆 解锁宇宙成就：${meta.icon} ${meta.title}！`);
+        sbRenderAchievements();
+      } catch {
+        if (identity === account?.generation) {
+          sbAchievementRetryAt = Date.now() + 30000;
+          sbToast('本次成就未保存，网络或设备存储暂不可用。');
+        }
+      } finally {
+        if (identity === account?.generation) sbAchievementsInFlight.delete(id);
+      }
     }
 
     function sbRenderAchievements() {
@@ -2018,7 +2032,12 @@
       });
 
       document.querySelectorAll('[data-sb-left-tab]').forEach(b => b.onclick = () => sbSwitchLeftTab(b.dataset.sbLeftTab));
-      sb$('sb-save-toggle').onclick = () => sbSwitchLeftTab(sb$('sb-tab-saves').hidden ? 'saves' : 'spawn');
+      sb$('sb-save-toggle').onclick = () => {
+        const mobile = window.matchMedia('(max-width: 900px)').matches || document.body.dataset.layout === 'mobile';
+        const showing = !sb$('sb-tab-saves').hidden && (!mobile || sb$('sandbox-modal').dataset.mobilePanel === 'library');
+        sbSwitchLeftTab(showing ? 'spawn' : 'saves');
+        if (mobile) sbSetMobilePanel(showing ? '' : 'library');
+      };
       sb$('sb-save-btn').onclick = sbSaveUniverse;
 
       // 成就弹窗 + 沙盘一键高清截图
@@ -2168,7 +2187,15 @@
       }
       if (!dlg.open) dlg.showModal();
       sb.open = true;
-      try { sbInit(); } catch {
+      cosmicAccount.refresh();
+      try {
+        sbInit();
+        sbDefaultUniverse ??= sbSerializeUniverse();
+        if (sb.nextUniverse) {
+          sbApplyUniverse(sb.nextUniverse);
+          sb.nextUniverse = null;
+        }
+      } catch {
         sb.inited=false;sb.controls?.dispose();sb.renderer?.dispose();sb.renderer?.domElement.remove();
         if(sb.scene)disposeTree(sb.scene);sb.bodies=[];sb.scene=null;
         closeSandbox2();showToast('无法启动沙盘 3D 渲染，请使用支持 WebGL 的浏览器。','amber');return;
@@ -2189,6 +2216,7 @@
         sbToast(`✧ 已将「${sb.customTemplate.name}」从星海百科传送至沙盘发射器！`);
       }
 
+      if (!sb$('sb-saves-list').closest('[hidden]')) sbRefreshSaves();
       sbPrevTime = 0;
       cancelAnimationFrame(sb.rafId);
       sb.rafId = requestAnimationFrame(sbLoop);
@@ -2197,6 +2225,8 @@
     function closeSandbox2() {
       const dlg = sb$('sandbox-modal');
       sb.open = false;
+      sb.saveListTicket = (sb.saveListTicket || 0) + 1;
+      sb.saveLoadTicket = (sb.saveLoadTicket || 0) + 1;
       sbCancelInteraction();
       cancelAnimationFrame(sb.rafId);
       if (dlg?.open) dlg.close();
@@ -2213,9 +2243,10 @@
       const closeBtn = sb$('sb-close');
       if (closeBtn) closeBtn.onclick = closeSandbox2;
       const dlg = sb$('sandbox-modal');
+      if (typeof cosmicAccount !== 'undefined') applySandboxProfile();
       if (dlg) dlg.addEventListener('cancel', e => { e.preventDefault(); closeSandbox2(); });
       window.addEventListener('keydown', e => {
-        if (e.target.matches('input,textarea,select')) return;
+        if (e.target.matches('input,textarea,select') || document.getElementById('cosmic-account-dialog')?.open) return;
         if ((e.key === 'g' || e.key === 'G') && !e.ctrlKey && !e.metaKey) {
           if (sb.open) closeSandbox2(); else openSandbox2();
         }

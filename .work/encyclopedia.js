@@ -22,8 +22,99 @@
     ];
     const book$=id=>document.getElementById(id);
     const bookEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    function bookStored(key,fallback){try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}}
-    function bookSetStored(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch{}}
+    function bookGuestList(key) {
+      const value = cosmicAccount.guestGet(key, []);
+      return Array.isArray(value) ? value : [];
+    }
+    const bookVisitsInFlight = new Set();
+    function applyBookProfile(profile) {
+      cosmicBook.favorites = new Set(profile?.favorites ?? bookGuestList('cosmic-book-favorites').filter(id => typeof id === 'string'));
+      cosmicBook.visited = new Set(profile?.visited ?? bookGuestList('cosmic-book-visited').filter(id => typeof id === 'string'));
+      bookUpdatePassportUI();
+      bookSyncFavoriteButton();
+      if (cosmicBook.open && cosmicBook.realm === 'saved') bookQuery();
+    }
+    function applyBookIdentity(profile) {
+      if (cosmicBook.open) cosmicBook.hide();
+      cosmicBook.queryTicket++;
+      cosmicBook.detailTicket++;
+      cosmicBook.selected = null;
+      cosmicBook.compareIds = [];
+      cosmicBook.realm = '';
+      cosmicBook.tourId = '';
+      cosmicBook.q = '';
+      cosmicBook.kind = '';
+      cosmicBook.page = 1;
+      cosmicBook.items = [];
+      cosmicBook.savedCache = new Map(profile ? [] : bookGuestList('cosmic-book-cache').filter(entry =>
+        Array.isArray(entry) && typeof entry[0] === 'string' && entry[1]?.id === entry[0]));
+      bookVisitsInFlight.clear();
+      book$('book-results').replaceChildren();
+      book$('book-search').value = '';
+      book$('book-search-clear').hidden = true;
+      document.querySelectorAll('[data-book-realm],[data-book-kind],[data-book-tour]').forEach(button =>
+        button.setAttribute('aria-pressed', String(!(button.dataset.bookRealm ?? button.dataset.bookKind ?? button.dataset.bookTour))));
+      book$('book-save').disabled = false;
+      bookCloseQAModal();
+      bookCloseCompareModal();
+      book$('book-quiz-modal').hidden = true;
+      bookSyncCompareUI();
+      bookSyncTourBar();
+      applyBookProfile(profile);
+    }
+    function bookSyncFavoriteButton() {
+      const saved = cosmicBook.favorites.has(cosmicBook.selected?.id);
+      const button = book$('book-save');
+      button.setAttribute('aria-pressed', String(saved));
+      button.textContent = saved ? '★ 已收藏' : '☆ 收藏';
+    }
+    async function bookFillFavorites() {
+      if (cosmicBook.mode !== 'api') return;
+      const identity = cosmicAccount.generation;
+      const missing = [...cosmicBook.favorites].filter(id => !cosmicBook.savedCache.has(id));
+      // Limit response size and keep requests sequential even with a full favorites list.
+      for (let i = 0; i < missing.length && identity === cosmicAccount.generation; i += 40) {
+        const query = new URLSearchParams({ ids: missing.slice(i, i + 40).join(',') });
+        const { items } = await bookFetch('/api/objects/lookup?' + query);
+        if (identity !== cosmicAccount.generation) return;
+        for (const item of items) cosmicBook.savedCache.set(item.id, item);
+      }
+    }
+    async function bookToggleFavorite() {
+      const item = cosmicBook.selected;
+      const button = book$('book-save');
+      if (!item || button.disabled) return;
+      const identity = cosmicAccount.generation;
+      const saved = !cosmicBook.favorites.has(item.id);
+      button.disabled = true;
+      try {
+        if (cosmicAccount.active) await cosmicAccount.mark('favorites', item.id, saved);
+        else {
+          const favorites = await cosmicAccount.updateGuestList('cosmic-book-favorites', ids =>
+            saved ? [...new Set([...ids, item.id])] : ids.filter(id => id !== item.id));
+          if (identity !== cosmicAccount.generation) return;
+          cosmicBook.favorites = new Set(favorites);
+          // The IDs are authoritative. The auxiliary cache only serves public catalog data.
+          try {
+            await cosmicAccount.updateGuestList('cosmic-book-cache', entries => {
+              const next = entries.filter(entry => entry?.[0] !== item.id);
+              if (saved) next.push([item.id, item]);
+              return next;
+            });
+          } catch {}
+        }
+        if (identity !== cosmicAccount.generation) return;
+        if (saved) cosmicBook.favorites.add(item.id);
+        else cosmicBook.favorites.delete(item.id);
+        book$('book-action-status').textContent = saved ? '已收藏。' : '已取消收藏。';
+        bookSyncFavoriteButton();
+        if (cosmicBook.realm === 'saved') { cosmicBook.page = 1; bookQuery(); }
+      } catch (error) {
+        if (identity === cosmicAccount.generation) book$('book-action-status').textContent = '收藏未保存。' + error.message;
+      } finally {
+        if (identity === cosmicAccount.generation) button.disabled = false;
+      }
+    }
     function bookThumbnail(item){
       const id='cb-'+String(item.id).replace(/[^a-z0-9]/gi,'-'),preset=item.visual?.preset||'rocky',seed=Math.abs(item.visual?.seed||17),temp=Number(item.facts?.tempK)||5772;
       let body='',a='#93c5fd',b='#3b6ea5';
@@ -133,11 +224,27 @@
       const badge=book$('book-passport-badge');
       if(badge)badge.textContent=`已探索 ${n} 颗 · ${rank}`;
     }
-    function bookMarkVisited(item){
-      if(!item?.id)return;
-      cosmicBook.visited.add(item.id);
-      bookSetStored('cosmic-book-visited',[...cosmicBook.visited].slice(-300));
-      bookUpdatePassportUI();
+    async function bookMarkVisited(item) {
+      const id = item?.id;
+      if (!id || cosmicBook.visited.has(id) || bookVisitsInFlight.has(id)) return;
+      const identity = cosmicAccount.generation;
+      bookVisitsInFlight.add(id);
+      try {
+        if (cosmicAccount.active) await cosmicAccount.mark('visits', id);
+        else {
+          const visited = await cosmicAccount.updateGuestList('cosmic-book-visited', ids => [...new Set([...ids, id])].slice(-300));
+          if (identity !== cosmicAccount.generation) return;
+          cosmicBook.visited = new Set(visited);
+        }
+        if (identity !== cosmicAccount.generation) return;
+        cosmicBook.visited.add(id);
+        cosmicBook.visited = new Set([...cosmicBook.visited].slice(-300));
+        bookUpdatePassportUI();
+      } catch {
+        if (identity === cosmicAccount.generation) book$('book-action-status').textContent = '本次探索记录未保存。';
+      } finally {
+        if (identity === cosmicAccount.generation) bookVisitsInFlight.delete(id);
+      }
     }
     function bookStopSpeech(){
       try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch{}
@@ -222,9 +329,16 @@
           const ids=BOOK_TOURS[cosmicBook.tourId].ids;
           const items=ids.map(id=>cosmicBook.savedCache.get(id)||cosmicBook.data.find(x=>x.id===id)).filter(Boolean);
           result={items,total:items.length,page:1,pages:1};
-        }else if(cosmicBook.mode==='api'&&cosmicBook.realm!=='saved'){const p=new URLSearchParams({q:cosmicBook.q,realm:cosmicBook.realm,kind:cosmicBook.kind,page:cosmicBook.page,limit:cosmicBook.limit,sort:cosmicBook.sort});result=await bookFetch('/api/objects?'+p);}else result=bookLocalQuery();
+        }else if(cosmicBook.mode==='api'&&cosmicBook.realm!=='saved'){const p=new URLSearchParams({q:cosmicBook.q,realm:cosmicBook.realm,kind:cosmicBook.kind,page:cosmicBook.page,limit:cosmicBook.limit,sort:cosmicBook.sort});result=await bookFetch('/api/objects?'+p);}else {
+          if (cosmicBook.realm === 'saved') await bookFillFavorites();
+          result=bookLocalQuery();
+        }
       }
-      catch{cosmicBook.mode='core';result=bookLocalQuery();book$('book-source-status').textContent='连接中断 · 已切换本地精选';}
+      catch {
+        if (ticket !== cosmicBook.queryTicket) return;
+        result = bookLocalQuery();
+        book$('book-action-status').textContent = '目录读取失败，正在显示本机已载入的条目。';
+      }
       if(ticket!==cosmicBook.queryTicket)return;cosmicBook.items=result.items;cosmicBook.pages=result.pages||1;book$('book-count').textContent=`${numberText(result.total)} 条${cosmicBook.realm==='saved'?'收藏':'结果'}`;book$('book-mobile-count').textContent=numberText(result.total)+' 条';
       const root=book$('book-results');root.replaceChildren();for(const item of result.items){const button=document.createElement('button');button.className='book-object-card';button.dataset.bookId=item.id;button.setAttribute('aria-current',String(item.id===cosmicBook.selected?.id));button.innerHTML=bookThumbnail(item)+`<div><h4>${bookEscape(item.name)}</h4><p>${bookEscape(item.subtype||KIND_NAMES[item.kind])}</p><small data-realm="${bookEscape(item.realm)}">${bookEscape(REALM_NAMES[item.realm])}${item.facts?.distanceLy?' · '+numberText(item.facts.distanceLy)+' 光年':''}</small></div>`;button.onclick=()=>bookSelect(item);root.appendChild(button);}
       book$('book-empty').hidden=result.items.length>0;book$('book-page-info').textContent=`${result.page} / ${Math.max(1,result.pages)}`;book$('book-page-prev').disabled=result.page<=1;book$('book-page-next').disabled=result.page>=result.pages;root.scrollTop=0;
@@ -260,7 +374,7 @@
       if(st&&book$('book-stage-desc'))book$('book-stage-desc').innerHTML=`<strong>${bookEscape(st.era)}</strong>：${bookEscape(st.desc)}`;
     }
     async function bookSelect(value){const id=typeof value==='string'?value:value.id,ticket=++cosmicBook.detailTicket;let item=typeof value==='string'?cosmicBook.data.find(i=>i.id===id)||cosmicBook.savedCache.get(id):value;
-      try{if(cosmicBook.mode==='api'&&!item?.sections)item=await bookFetch('/api/objects/'+encodeURIComponent(id));if(!item)return;if(ticket!==cosmicBook.detailTicket)return;item=enrichItem(item);cosmicBook.selected=item;cosmicBook.savedCache.set(id,item);if(cosmicBook.open){bookRenderDetail(item);bookMobilePane('detail');}}catch{book$('book-object-summary').textContent='这条资料暂时无法加载，请再选一个条目。';}
+      try{if(cosmicBook.mode==='api'&&!item?.sections)item=await bookFetch('/api/objects/'+encodeURIComponent(id));if(!item)return;if(ticket!==cosmicBook.detailTicket)return;item=enrichItem(item);cosmicBook.selected=item;cosmicBook.savedCache.set(id,item);if(cosmicBook.savedCache.size>540){const stale=[...cosmicBook.savedCache.keys()].find(key=>key!==id&&!cosmicBook.favorites.has(key)&&!cosmicBook.compareIds.includes(key));if(stale)cosmicBook.savedCache.delete(stale);}if(cosmicBook.open){bookRenderDetail(item);bookMobilePane('detail');}}catch{book$('book-object-summary').textContent='这条资料暂时无法加载，请再选一个条目。';}
     }
     function bookCloseQAModal(){const m=book$('book-qa-modal');if(m)m.hidden=true;}
     function bookCloseCompareModal(){const m=book$('book-compare-modal');if(m)m.hidden=true;}
@@ -286,12 +400,14 @@
     }
     async function bookOpenCompareModal(){
       const ids=cosmicBook.compareIds;if(ids.length<2)return;
+      const identity=cosmicAccount.generation;
       const modal=book$('book-compare-modal'),grid=book$('book-compare-grid');if(!modal||!grid)return;
       grid.innerHTML='<p class="book-loading">正在读取天体对比数据…</p>';modal.hidden=false;
       let items=[];
       try{
         if(cosmicBook.mode==='api'){const res=await bookFetch('/api/compare?ids='+encodeURIComponent(ids.join(',')));items=res.items||[];}
       }catch{}
+      if (identity !== cosmicAccount.generation || !cosmicBook.open || modal.hidden) return;
       if(!items.length)items=ids.map(id=>cosmicBook.savedCache.get(id)||cosmicBook.data.find(x=>x.id===id)).filter(Boolean).map(enrichItem);
       const keys=[['类别',i=>i.subtype||KIND_NAMES[i.kind]],['资料范围',i=>REALM_NAMES[i.realm]],['距离（光年）',i=>i.facts.distanceLy?numberText(i.facts.distanceLy)+' 光年':'未知'],['半径 / 直径',i=>i.facts.radiusSolar?numberText(i.facts.radiusSolar)+' 太阳半径':i.facts.radiusEarth?numberText(i.facts.radiusEarth)+' 地球半径':i.facts.diameterKm?numberText(i.facts.diameterKm)+' km':'未知'],['质量',i=>i.facts.massSolar?numberText(i.facts.massSolar)+' 太阳质量':i.facts.massEarth?numberText(i.facts.massEarth)+' 地球质量':i.facts.massEarthUpperLimit?'≤ '+numberText(i.facts.massEarthUpperLimit)+' 地球质量':'未知'],['公转周期',i=>i.facts.periodDays?numberText(i.facts.periodDays)+' 天':'未知'],['温度参考',i=>i.facts.tempK?numberText(i.facts.tempK)+' K':'未知'],['发现 / 提出',i=>i.dossier?.discoverer||'—']];
       grid.innerHTML=`<table class="book-facts-table book-compare-table"><thead><tr><th>维度</th>${items.map(i=>`<th>${bookEscape(i.name)}</th>`).join('')}</tr></thead><tbody>${keys.map(([label,fn])=>`<tr><td>${bookEscape(label)}</td>${items.map(i=>`<td>${bookEscape(fn(i))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
@@ -311,6 +427,7 @@
     function bookRenderDetail(item){
       bookStopSpeech();
       bookCloseQAModal();
+      book$('book-action-status').textContent = '';
       bookMarkVisited(item);
       bookSyncTourBar();
       book$('book-object-name').textContent=item.name;book$('book-object-alias').textContent=(item.aliases||[]).filter(a=>a!==item.name).slice(0,3).join(' / ')||item.id;
@@ -350,11 +467,13 @@
     }
     function bookSetTab(tab){document.querySelectorAll('[data-book-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.bookTab===tab)));for(const name of ['story','facts','sources'])book$('book-tab-'+name).hidden=name!==tab;}
     function bookMobilePane(pane){document.querySelector('#cosmic-book .book-shell').dataset.mobilePane=pane;book$('book-show-list').setAttribute('aria-pressed',String(pane==='list'));book$('book-show-detail').setAttribute('aria-pressed',String(pane==='detail'));if(pane==='detail')cosmicBook.viewer?.resize();}
-    cosmicBook.show=async()=>{if(cosmicBook.open)return;cosmicBook.open=true;cosmicBook.oldFocus=document.activeElement;book$('cosmic-book').showModal();cosmicBook.viewer ||=new CatalogViewer(book$('book-viewer'));const first=cosmicBook.selected||cosmicBook.data.find(i=>i.id==='sun')||cosmicBook.data[0];await bookSelect(first);bookQuery();bookLoadCatalog();if(innerWidth>760)setTimeout(()=>book$('book-search').focus({preventScroll:true}),20);};
+    cosmicBook.show=async()=>{if(cosmicBook.open)return;cosmicBook.open=true;cosmicAccount.refresh();cosmicBook.oldFocus=document.activeElement;book$('cosmic-book').showModal();cosmicBook.viewer ||=new CatalogViewer(book$('book-viewer'));const first=cosmicBook.selected||cosmicBook.data.find(i=>i.id==='sun')||cosmicBook.data[0];await bookSelect(first);bookQuery();bookLoadCatalog();if(innerWidth>760)setTimeout(()=>book$('book-search').focus({preventScroll:true}),20);};
     cosmicBook.hide=()=>{cosmicBook.open=false;cosmicBook.detailTicket++;bookStopSpeech();bookStopStagePlay();book$('cosmic-book').close();cosmicBook.oldFocus?.focus({preventScroll:true});};
     cosmicBook.frame=dt=>cosmicBook.viewer?.frame(dt);
     cosmicBook.bind=()=>{
-      cosmicBook.favorites=new Set(bookStored('cosmic-book-favorites',[]));cosmicBook.visited=new Set(bookStored('cosmic-book-visited',[]));cosmicBook.savedCache=new Map(bookStored('cosmic-book-cache',[]));bookUpdatePassportUI();book$('btn-cosmic-book').onclick=cosmicBook.show;book$('book-close').onclick=cosmicBook.hide;
+      applyBookIdentity();
+      book$('btn-cosmic-book').onclick=cosmicBook.show;
+      book$('book-close').onclick=cosmicBook.hide;
       book$('cosmic-book').addEventListener('cancel',e=>{e.preventDefault();cosmicBook.hide();});
       let timer;const clearSearchBtn=book$('book-search-clear');
       book$('book-search').oninput=e=>{cosmicBook.tourId='';document.querySelectorAll('[data-book-tour]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bookTour==='')));bookSyncTourBar();cosmicBook.q=e.target.value;cosmicBook.page=1;if(clearSearchBtn)clearSearchBtn.hidden=!cosmicBook.q;clearTimeout(timer);timer=setTimeout(bookQuery,160);};
@@ -382,8 +501,8 @@
         bookSelectStage(0);
         cosmicBook.stageTimer=setInterval(()=>bookSelectStage(cosmicBook.stageIndex+1),4200);
       };
-      book$('book-save').onclick=()=>{const item=cosmicBook.selected;if(!item)return;if(cosmicBook.favorites.has(item.id))cosmicBook.favorites.delete(item.id);else cosmicBook.favorites.add(item.id);bookSetStored('cosmic-book-favorites',[...cosmicBook.favorites]);bookSetStored('cosmic-book-cache',[...cosmicBook.savedCache].filter(([id])=>cosmicBook.favorites.has(id)));book$('book-save').setAttribute('aria-pressed',String(cosmicBook.favorites.has(item.id)));book$('book-save').textContent=cosmicBook.favorites.has(item.id)?'★ 已收藏':'☆ 收藏';if(cosmicBook.realm==='saved')bookQuery();};
-      book$('book-random').onclick=async()=>{let item;if(cosmicBook.mode==='api'&&cosmicBook.realm!=='saved'){try{item=await bookFetch('/api/objects/random?'+new URLSearchParams({realm:cosmicBook.realm,kind:cosmicBook.kind}));}catch{}}if(!item){const pool=cosmicBook.realm==='saved'?[...cosmicBook.savedCache.values()]:cosmicBook.data;const candidates=pool.filter(i=>(cosmicBook.realm==='saved'?cosmicBook.favorites.has(i.id):(!cosmicBook.realm||i.realm===cosmicBook.realm))&&(!cosmicBook.kind||i.kind===cosmicBook.kind));item=candidates[Math.floor(Math.random()*candidates.length)];}if(item?.id)bookSelect(item);};
+      book$('book-save').onclick = bookToggleFavorite;
+      book$('book-random').onclick=async()=>{const identity=cosmicAccount.generation;let item;if(cosmicBook.mode==='api'&&cosmicBook.realm!=='saved'){try{item=await bookFetch('/api/objects/random?'+new URLSearchParams({realm:cosmicBook.realm,kind:cosmicBook.kind}));}catch{}}if(!item){const pool=cosmicBook.realm==='saved'?[...cosmicBook.savedCache.values()]:cosmicBook.data;const candidates=pool.filter(i=>(cosmicBook.realm==='saved'?cosmicBook.favorites.has(i.id):(!cosmicBook.realm||i.realm===cosmicBook.realm))&&(!cosmicBook.kind||i.kind===cosmicBook.kind));item=candidates[Math.floor(Math.random()*candidates.length)];}if(item?.id&&identity===cosmicAccount.generation&&cosmicBook.open)bookSelect(item);};
       book$('book-back-simulation').onclick=()=>{const item=cosmicBook.selected;cosmicBook.hide();if(item.id==='blackhole-m87'){switchScale('L2');return;}const morph={'milky-way':'milkyway','ngc-0224':'andromeda','ngc-4486':'m87','ngc-4594':'sombrero','galaxy-cartwheel':'cartwheel'}[item.id];if(morph){switchScale('L3');switchGalaxyMorph(morph);return;}switchScale(item.id==='moon'?'L0':'L1');const body=celestialBodies.find(b=>b.id===item.id&&b.scaleKey===state.currentScale);if(body)lockToBody(body,true);};
       const qaModal=book$('book-qa-modal');
       if(qaModal)qaModal.onclick=e=>{if(e.target===qaModal)bookCloseQAModal();};
@@ -412,5 +531,5 @@
       if(quizModal)quizModal.onclick=e=>{if(e.target===quizModal)quizModal.hidden=true;};
       if(quizNext)quizNext.onclick=()=>{cosmicBook.quizIdx++;bookRenderQuizStep();};
       if(quizRestart)quizRestart.onclick=bookOpenQuiz;
-      window.addEventListener('keydown',e=>{if(cosmicBook.open){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(book$('book-qa-modal')&&!book$('book-qa-modal').hidden)bookCloseQAModal();else if(book$('book-compare-modal')&&!book$('book-compare-modal').hidden)bookCloseCompareModal();else if(book$('book-quiz-modal')&&!book$('book-quiz-modal').hidden)book$('book-quiz-modal').hidden=true;else cosmicBook.hide();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();book$('book-search').focus();}}else if(e.key.toLowerCase()==='b'&&!e.target.matches('input,textarea,select')&&!(typeof sb!=='undefined'&&sb.open))cosmicBook.show();},{capture:true});
+      window.addEventListener('keydown',e=>{if(cosmicBook.open){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(book$('book-qa-modal')&&!book$('book-qa-modal').hidden)bookCloseQAModal();else if(book$('book-compare-modal')&&!book$('book-compare-modal').hidden)bookCloseCompareModal();else if(book$('book-quiz-modal')&&!book$('book-quiz-modal').hidden)book$('book-quiz-modal').hidden=true;else cosmicBook.hide();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();book$('book-search').focus();}}else if(!document.getElementById('cosmic-account-dialog')?.open&&e.key.toLowerCase()==='b'&&!e.target.matches('input,textarea,select')&&!(typeof sb!=='undefined'&&sb.open))cosmicBook.show();},{capture:true});
     };

@@ -8,10 +8,11 @@ const source=new URL('../../.work/',import.meta.url);
 const threeSource=fs.readFileSync(new URL('vendor-20261120/build_three.module.min.js',source),'utf8');
 const THREE=await import('data:text/javascript;base64,'+Buffer.from(threeSource).toString('base64'));
 const drawing=new Proxy({}, {get:()=>()=>{}});
-function fixture() {
+function fixture(globals = {}) {
   const nodes=new Map(),stored=new Map(),windowEvents=new Map();
   class Node {
-    constructor(){this.hidden=false;this.style={};this.value='';this.children=[];this.classList={toggle(){},add(){},remove(){}};}
+    constructor(){this.hidden=false;this.style={};this.dataset={};this.value='';this.children=[];this.classList={toggle(){},add(){},remove(){}};}
+    showModal(){this.open=true;} close(){this.open=false;} reset(){}
     appendChild(n){this.children.push(n);return n;} append(...ns){this.children.push(...ns);} remove(){} replaceChildren(...ns){this.children=ns;}
     setAttribute(k,v){this[k]=v;} addEventListener(type,handler){this[type]=handler;} getContext(){return drawing;} querySelectorAll(){return [];} matches(){return false;} closest(){return null;}
     getBoundingClientRect(){return {left:0,top:0,width:1000,height:800};}
@@ -25,7 +26,8 @@ function fixture() {
     deterministicRandom:seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},
     glowSprite:(color,size,opacity)=>{const sprite=new THREE.Sprite(new THREE.SpriteMaterial({color,opacity}));sprite.scale.set(size,size,1);return sprite;},
     glowPoints:(geo,size,opacity)=>new THREE.Points(geo,new THREE.PointsMaterial({size,opacity})),
-    disposeTree:o=>{if(!o)return;o.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});o.removeFromParent();}
+    disposeTree:o=>{if(!o)return;o.traverse(n=>{n.geometry?.dispose();n.material?.dispose();});o.removeFromParent();},
+    ...globals
   });
   for(const file of ['sandbox-schema.mjs','sandbox2-science.js','sandbox2.js','sandbox2-universe.js','sandbox2-saves.js','sandbox2-telemetry.js','sandbox2-galaxies.js']) {
     vm.runInContext(fs.readFileSync(new URL(file,source),'utf8').replace(/\bexport\s+/g,''),context,{filename:file});
@@ -38,6 +40,105 @@ function fixture() {
   run("sb.laserLine=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,0,0,0],3)),new THREE.LineBasicMaterial());");
   return {run,nodes,stored,windowEvents};
 }
+
+const reply = (status, value) => ({ status, ok: status < 400, json: async () => value });
+function accountFixture(handleRequest, globals) {
+  let logins = 0;
+  const client = fixture({ crypto: globalThis.crypto, state: {}, showToast() {}, ...globals,
+    fetch: async (url, options) => {
+      const path = new URL(url).pathname.replace('/cosmic-api/v1', '');
+      if (path === '/login') {
+        const username = JSON.parse(options.body).username.toLowerCase();
+        return reply(200, { username, token: username + ++logins, profile: { favorites: [], visited: [], achievements: [] } });
+      }
+      if (path === '/logout') return reply(200, { ok: true });
+      if (path === '/saves' && options.method === 'GET') return reply(200, { saves: [] });
+      return handleRequest(path, options);
+    },
+  });
+  const { run } = client;
+  run(`sb.open = false; sb.inited = true; sbDefaultUniverse = sbSerializeUniverse(); sb.renderer = { setSize() {} };
+       sb$('book-texture-data').textContent = '{}'; sb$('book-core-data').textContent = '{"items":[],"stats":{}}';`);
+  for (const name of ['account.js', 'encyclopedia.js']) run(fs.readFileSync(new URL(name, source), 'utf8'));
+  run('cosmicAccount.bind()');
+  return { ...client, async login(username) {
+    run(`sb$('cosmic-account-name').value = ${JSON.stringify(username)}`);
+    await run(`sb$('cosmic-account-form').submit({ preventDefault() {} })`);
+    assert.equal(run('cosmicAccount.active'), true, run(`sb$('cosmic-account-status').textContent`));
+  }, logout: () => run(`sb$('cosmic-account-logout').onclick()`) };
+}
+
+test('an expired sandbox draft and timed-out save are restored only to the same authenticated account', async () => {
+  const posts = [];
+  const { run, login, logout, stored } = accountFixture((path, options) => {
+    if (path === '/profile') return reply(401, { error: 'expired' });
+    assert.equal(path, '/saves');
+    posts.push({ body: JSON.parse(options.body), auth: options.headers.Authorization });
+    if (posts.length === 1) throw new DOMException('Timed out', 'AbortError');
+    return reply(201, { id: posts.at(-1).body.id });
+  });
+  await login('first');
+  run(`openSandbox2(); sbCreateBody({name:'first planet'}); sb$('sb-save-name').value = 'first save'`);
+  await run('sbSaveUniverse()');
+  assert.equal(posts.length, 1);
+  run(`sbCreateBody({name:'later edit'}); sb$('sb-save-name').value = 'next draft'`);
+  await assert.rejects(run(`cosmicAccount.request('/profile')`), { status: 401 });
+  assert.equal(run('cosmicAccount.active || sb.open'), false);
+  for (const owner of [null, 'second']) {
+    if (owner) await login(owner);
+    run('openSandbox2()');
+    assert.equal(run('sb.bodies.length'), 0);
+    assert.equal(run(`sb$('sb-save-name').value`), '');
+    assert.equal(run('sbPendingCloudSave'), null);
+    run('closeSandbox2()');
+  }
+  await logout();
+  await login('FIRST');
+  run('openSandbox2()');
+  assert.deepEqual(Array.from(run('sb.bodies.map(body => body.name)')), ['first planet', 'later edit']);
+  assert.equal(run(`sb$('sb-save-name').value`), 'next draft');
+  assert.equal(run(`sb$('sb-save-btn').textContent`), '重试上次保存');
+  await run('sbSaveUniverse()');
+  assert.equal(posts.length, 2);
+  assert.deepEqual(posts[1].body, posts[0].body, 'retry preserves the original ID, name and snapshot, not the live draft');
+  assert.notEqual(posts[1].auth, posts[0].auth, 'retry uses the new session');
+  assert.equal(run('sb.bodies.length'), 2);
+  assert.equal(stored.size, 0, 'no account draft is written to guest storage');
+  await logout();
+  await login('first');
+  run('openSandbox2()');
+  assert.equal(run('sb.bodies.length'), 0, 'explicit logout does not revive a consumed draft');
+});
+
+test('unreadable guest lists are never replaced by a new favorite, visit, achievement or sandbox save', async () => {
+  const { run, stored } = accountFixture();
+  const keys = ['cosmic-book-favorites', 'cosmic-book-visited', 'cosmic-sb-ach', 'cosmic-sb-saves'];
+  for (const key of keys) stored.set(key, '[unreadable');
+  await run(`cosmicBook.selected = {id:'moon'}; bookToggleFavorite()`);
+  await run(`bookMarkVisited(cosmicBook.selected)`);
+  await run(`sbUnlockAch('genesis')`);
+  await run(`sbSaveUniverse()`);
+  assert.deepEqual([...stored.values()], keys.map(() => '[unreadable'));
+  assert.equal(run(`cosmicBook.favorites.size + cosmicBook.visited.size + sb.achievements.size`), 0);
+  stored.set(keys[0], '["earth"]');
+  await run('bookToggleFavorite()');
+  assert.deepEqual(JSON.parse(stored.get(keys[0])), ['earth', 'moon']);
+});
+
+test('a guest write waiting on another tab never crosses a login and logout', async () => {
+  const gate = Promise.withResolvers();
+  const { run, login, logout, stored } = accountFixture(undefined, {
+    navigator: { locks: { request: (_key, update) => gate.promise.then(update) } },
+  });
+  stored.set('cosmic-book-favorites', '["earth"]');
+  const pending = run(`cosmicBook.selected = {id:'moon'}; bookToggleFavorite()`);
+  await login('second');
+  await logout();
+  gate.resolve();
+  await pending;
+  assert.deepEqual(JSON.parse(stored.get('cosmic-book-favorites')), ['earth']);
+  assert.deepEqual([...run('cosmicBook.favorites')], ['earth']);
+});
 
 test('schema rejects invalid body entries and nonfinite or mistyped values',()=>{
   for(const data of [{bodies:[null]},{gravity:'1',bodies:[]},{bodies:[{mass:Infinity}]},{bodies:[{pos:[0,NaN,0]}]},{bodies:[{vel:[1,2]}]},{bodies:[{temp:-274}]},{bodies:Array(261).fill({})}]) assert.throws(()=>normalizeSandboxUniverse(data));

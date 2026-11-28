@@ -1,5 +1,6 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, session } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, session, shell } = require('electron');
 const fs = require('node:fs');
+const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
@@ -15,6 +16,37 @@ if (!gotLock) {
 let mainWindow = null;
 let fastifyApp = null;
 let serverUrl = '';
+const localSaveToken = randomBytes(32).toString('base64url');
+const guestKeys = new Set(['cosmic-book-favorites', 'cosmic-book-visited', 'cosmic-book-cache', 'cosmic-sb-ach', 'cosmic-layout']);
+const guestDirectory = () => path.join(app.getPath('userData'), 'cosmic-data');
+function fromMainPage(event) {
+  return !!serverUrl && event.sender === mainWindow?.webContents &&
+    event.senderFrame === event.sender.mainFrame && event.senderFrame.url === serverUrl;
+}
+ipcMain.on('desktop:read-guest', (event, key) => {
+  if (!fromMainPage(event) || !guestKeys.has(key)) { event.returnValue = false; return; }
+  try { event.returnValue = fs.readFileSync(path.join(guestDirectory(), key + '.json'), 'utf8'); }
+  catch (error) {
+    if (error.code !== 'ENOENT') console.error('Guest data read failed', error.code);
+    event.returnValue = error.code === 'ENOENT' ? null : false;
+  }
+});
+ipcMain.on('desktop:write-guest', (event, key, json) => {
+  if (!fromMainPage(event) || !guestKeys.has(key) || typeof json !== 'string' || Buffer.byteLength(json) > 4194304) {
+    event.returnValue = false;
+    return;
+  }
+  const file = path.join(guestDirectory(), key + '.json'), pending = file + '.pending';
+  try {
+    JSON.parse(json);
+    fs.writeFileSync(pending, json, { encoding: 'utf8', flush: true });
+    fs.renameSync(pending, file);
+    event.returnValue = true;
+  } catch (error) {
+    console.error('Guest data write failed', error.code);
+    event.returnValue = false;
+  }
+});
 
 const BOOT_SPLASH_HTML = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -59,6 +91,7 @@ async function startEmbeddedServer() {
   fastifyApp = await createApp({
     dataDir: path.join(appRoot, 'server', 'data'),
     sandboxDataDir: userDataDir,
+    localSaveToken,
     preferRawLoopback: true,
     storage: {
       redis: false,
@@ -69,6 +102,14 @@ async function startEmbeddedServer() {
   const addr = fastifyApp.server.address();
   const port = typeof addr === 'object' && addr ? addr.port : 8090;
   serverUrl = `http://127.0.0.1:${port}/`;
+  const saveUrl = serverUrl + 'api/sandbox/saves';
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['http://127.0.0.1/*'] }, (details, callback) => {
+    if (details.webContentsId === mainWindow?.webContents.id &&
+        (details.url === saveUrl || details.url.startsWith(saveUrl + '/'))) {
+      details.requestHeaders['X-Cosmic-Local'] = localSaveToken;
+    }
+    callback({ requestHeaders: details.requestHeaders });
+  });
 }
 
 function createWindow() {
@@ -87,6 +128,16 @@ function createWindow() {
       nodeIntegration: false,
       backgroundThrottling: false
     }
+  });
+
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url === serverUrl) return;
+    event.preventDefault();
+    if (url.startsWith('https://')) shell.openExternal(url).catch(() => {});
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url).catch(() => {});
+    return { action: 'deny' };
   });
 
   // 立即呈现深空启动帧，不等后端和 3D 编译完成
@@ -120,14 +171,14 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
-ipcMain.handle('desktop:toggle-fullscreen', () => {
-  if (!mainWindow) return false;
+ipcMain.handle('desktop:toggle-fullscreen', event => {
+  if (!fromMainPage(event)) return false;
   const next = !mainWindow.isFullScreen();
   mainWindow.setFullScreen(next);
   return next;
 });
-ipcMain.handle('desktop:is-fullscreen', () => !!mainWindow?.isFullScreen());
-ipcMain.handle('desktop:quit', () => app.quit());
+ipcMain.handle('desktop:is-fullscreen', event => fromMainPage(event) && !!mainWindow?.isFullScreen());
+ipcMain.handle('desktop:quit', event => { if (fromMainPage(event)) app.quit(); });
 
 app.on('second-instance', () => {
   if (mainWindow) {

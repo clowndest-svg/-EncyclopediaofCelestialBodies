@@ -7,7 +7,7 @@
       L4:['超星系团 · 汇向巨引源','追踪星系团间的物质流，观察引力汇聚与轨迹弯曲。','软化引力场下的测试粒子积分。星系团中心固定，忽略粒子自引力；不是全 N 体宇宙学模拟。'],
       L5:['宇宙纤维网 · 深空的骨架','物质沿纤维流向高密度节点，宇宙空洞在其间展开。','程序化密度网与引力流示意。纤维几何固定；粒子受节点引力与纤维约束，不代表实际观测数据。']
     };
-    function safeStorageRead(key){try{return localStorage.getItem(key);}catch{return null;}}
+    function safeStorageRead(key){try{return cosmicAccount.guestGet(key,null) ?? localStorage.getItem(key);}catch{return null;}}
     let _mobSyncRaf = 0;
     function syncMobileLayoutMetrics() {
       if (document.body.dataset.layout !== 'mobile') {
@@ -27,7 +27,7 @@
     }
     function setLayout(mode, remember=true) {
       document.body.dataset.layout=mode;
-      if(remember){try{localStorage.setItem('cosmic-layout',mode);}catch{}}
+      if(remember){try{cosmicAccount.guestSet('cosmic-layout',mode);}catch{}}
       document.querySelectorAll('[data-layout-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layoutMode===mode)));
       const compact=mode==='mobile'||innerWidth<900;
       document.getElementById('left-panel').classList.toggle('left-collapsed',compact);

@@ -1,6 +1,6 @@
 # 万象寰宇 · 星海图鉴与天体百科（Cosmic Atlas & Encyclopedia of Celestial Bodies）
 
-> 一款融合 **WebGL2 / Three.js 实时多尺度宇宙模拟**、**天体物理撞击实验室** 与 **25,262 条实测+设想天体百科数据库** 的全栈交互式深空观测平台。无需账号、无需登录，开箱即用，原生支持桌面端与手机局域网双端自适应体验。
+> 一款融合 **WebGL2 / Three.js 实时多尺度宇宙模拟**、**天体物理撞击实验室** 与 **25,262 条实测+设想天体百科数据库** 的全栈交互式深空观测平台。桌面 EXE 和 Android APK 均可离线游玩。登录后，两端可使用同一账号的收藏、探索记录、成就和沙盘存档。
 
 ---
 
@@ -74,7 +74,7 @@
 - **科学尺寸与参数**：统一太阳/地球真实质量比，保留现实模板的物理半径；可以切换可玩放大和共同半径比例。密度与逃逸速度由质量、物理半径计算；未知参数标为未知，目录质量上限不冒充精确值。
 - **创世与末日动态模型**：大爆炸的大尺度膨胀、星系群碰撞、宇宙纤维、大坍缩、大撕裂和热寂均可播放、暂停、调速和重置；演化进度可以保存。白洞与末日远景是概念/假设演示，不代表已观测或已确定的宇宙未来。
 - **物理与互动**：速度 Verlet 引力积分、扫掠碰撞、质量与动量守恒的碎裂、经典流体洛希半径近似、5–8 秒渐进式黑洞潮汐撕裂（TDE）、白洞近距外流斥力与**爱因斯坦-罗森虫洞传送门**（坠入黑洞的天体可经虫洞桥从白洞喷出）、致密星质量阈值。提供发射、牵引、陨石雨、激光、冷却、自旋和引爆工具（均先选工具再点天体触发），天体模板分类筛选、右上角一键 **`📷` 截图**与 **`✧ 百科` 双向传送**，左下角常驻 3D 方向遥控器，以及启发式宜居评分、行星改造与 **10 项宇宙成就**。
-- **遥测与存档**：温度和模型速率分别显示，支持光标、键盘查样本和数据表。SQLite 存档与离线本地副本同时列出；恢复速度、光度、碰撞模式、默认状态、自旋、镜头和演化进度。完整验证后才替换场景，旧坏存档不会清空当前宇宙。
+- **遥测与存档**：温度和模型速率分别显示，支持光标、键盘查样本和数据表。游客只列本设备存档，登录后只列当前账号的云端存档；恢复速度、光度、碰撞模式、默认状态、自旋、镜头和演化进度。完整验证后才替换场景，旧坏存档不会清空当前宇宙。
 - **资源预算**：最多 260 个物理天体；大尺度细节用粒子表示，小碎片使用低细分几何；轨迹每帧采样一次，删除时释放速度箭头和几何资源，实验室限制并发特效并取消重置前的延迟打击。
 
 **模型边界**：轨道距离和演化时间采用压缩/归一化模型，显示的模型速率不是精确 km/s；致密双星阻尼、时空网格、吸积喷流和宇宙末日是参数化演示，不是完整广义相对论、流体力学或 ΛCDM 求解。负 G 是设想性的反引力实验，不能等同真实暗能量；2.8 M☉ 是本演示采用的 TOV 阈值，真实极限取决于中子星状态方程。宜居评分不是生命存在的统计概率。
@@ -91,7 +91,7 @@
 | **3D 图形与着色器** | **Three.js（ES Module）**、**WebGL2**、自定义 **GLSL 顶点/片元着色器**（3D 地形顶点置换、切空间法线微浮雕、相对论光线弯曲黑洞、湍流吸积盘与等离子喷流、16 槽位撞击熔岩坑、极光帷幕、动态河流洋流）、`EffectComposer` + `UnrealBloomPass` 后处理辉光、`OrbitControls`。 |
 | **物理与天文数值模型** | 速度 Verlet（Velocity Verlet）辛积分 N 体引力计算、开普勒轨道要素映射、指数大气层阻力/烧蚀/空爆近似模型、简化 ΛCDM 宇宙学尺度因子演进、确定性伪随机数（PRNG）星场与星系生成器。 |
 | **前端界面与样式** | 零框架原生 ES Module + 预编译静态 Tailwind CSS + 自定义深空毛玻璃润色层（[polish.css](.work/polish.css)）、统一线性 SVG 图标体系、原生 `<dialog>` 模态框、Web Audio API 实时合成深空声场与撞击音效、电脑/手机双端自适应布局（支持本地离线模式与服务端 API 自动无缝切换）。 |
-| **后端服务** | **Node.js (>= 24)** + **Fastify 5**，提供 gzip 静态压缩缓存、安全响应头与公开查询、沙盘存档 REST API（无需账号或密钥）。 |
+| **后端服务** | **Node.js (>= 24)** + **Fastify 5**，提供 gzip 静态压缩缓存、安全响应头与公开目录查询、桌面本机沙盘存档及独立的账号 API。 |
 | **数据库与缓存** | 默认内置 **SQLite（`node:sqlite` WAL 模式）** 持久化全量 25,262 条天体记录；支持通过 `.env` 无缝接入现有 **PostgreSQL（`pg`）**（独立 `cosmic_catalog` schema，不触碰其他表）；集成 **Redis（`ioredis`）** 独立命名空间查询缓存（不可用时自动优雅降级）。 |
 | **构建与数据管线** | Python 组装构建脚本（[.work/assemble.py](.work/assemble.py)）将模块化源码组装为可独立分发的 [cosmic_atlas_3_0.html](cosmic_atlas_3_0.html)；Node.js 数据构建与打包脚本（[catalog-core.mjs](server/scripts/catalog-core.mjs)、[catalog-pack.mjs](server/scripts/catalog-pack.mjs)）；`node:test` 自动化后端测试套件。 |
 
@@ -118,9 +118,9 @@ npm run build
 npm run build:exe
 ```
 构建完成后将在 `dist_exe/` 生成：
-- **`dist_exe/万象寰宇-宇宙沙盘2-单文件直接运行版.exe`**（110 MB，单文件便携独立版，拷贝到任意 Windows 电脑双击直接全屏游玩）
+- **`dist_exe/万象寰宇-宇宙沙盘2-单文件直接运行版.exe`**（单文件便携版，适用于支持 WebGL2 的 64 位 Windows 电脑）
 - **`dist_exe/win-unpacked/万象寰宇-宇宙沙盘2.exe`**（免解压秒开绿色版目录）
-- 桌面端原生支持 **`F11` / `Alt+Enter` 切换全屏或窗口**、顶部 **`🖥️ F11全屏 / ✕ 退出`** 按钮，所有百科与沙盘存档自动保存至 `%APPDATA%\万象寰宇-宇宙沙盘2\cosmic-data\`，完全离线独立运行。
+- 桌面端原生支持 **`F11` / `Alt+Enter` 切换全屏或窗口**、顶部 **`🖥️ F11全屏 / ✕ 退出`** 按钮，游客收藏、探索记录、成就和沙盘存档保存在 `%APPDATA%\万象寰宇-宇宙沙盘2\cosmic-data\`，完全离线独立运行。
 
 ### 2. 手机局域网访问
 电脑与手机处于同一 Wi-Fi 时：
@@ -157,7 +157,7 @@ REDIS_URL=redis://127.0.0.1:6379
 
 ## 后端 API 接口一览
 
-天体目录接口只读；沙盘存档接口支持创建和删除，无需认证，仅建议在本机或信任的局域网使用：
+天体目录接口只读。桌面应用的沙盘存档接口仅由随应用启动的回环服务提供，需要每次启动生成的客户端凭证。局域网和 Android 游客使用各自客户端的本地存储。
 
 | 方法与路径 | 功能说明 |
 | :--- | :--- |
@@ -168,11 +168,30 @@ REDIS_URL=redis://127.0.0.1:6379
 | `GET /api/objects/:id` | 获取单颗天体完整详情（含 4 项身世档案、6 大科普解析章节、参数行与互动问答） |
 | `GET /api/objects/random` | 按当前范围与分类随机抽取一颗天体 |
 | `GET /api/compare?ids=a,b,c` | 最多同时对比 4 颗天体的定量参数与来源信息 |
-| `GET /api/sandbox/saves` | 列出已保存的《宇宙沙盘 2》自定义宇宙存档（SQLite WAL 独立持久化） |
+| `GET /api/sandbox/saves` | 列出已保存的《宇宙沙盘 2》自定义宇宙存档（Windows 游客的 SQLite 数据库） |
 | `GET /api/sandbox/saves/:id` | 获取单个自定义宇宙存档的完整天体坐标/速度/气候快照 |
-| `POST /api/sandbox/saves` | 保存当前自定义 N 体宇宙到服务器 SQLite 数据库 |
+| `POST /api/sandbox/saves` | 保存当前自定义 N 体宇宙到 Windows 游客的本机数据库 |
 | `DELETE /api/sandbox/saves/:id` | 删除指定自定义宇宙存档 |
 | `GET /models/:name` | 静态 gzip 缓存分发 17 个高模雕刻 `.glb` 3D 资产 |
+
+---
+
+## 公开下载与账号
+
+- [下载页](https://scientificexploration.art/cosmic/)
+- [Windows 64 位便携 EXE](https://scientificexploration.art/cosmic/download/cosmic-atlas-windows-x64.exe)
+- [Android APK](https://scientificexploration.art/cosmic/download/cosmic-atlas-android.apk)
+- [2.1.1 安装包 SHA-256 校验清单](deploy/SHA256SUMS-2.1.1.txt)（取自已完整回下载并验收的公开文件）
+
+从主界面的「账号」打开注册或登录。关闭应用后需要重新登录。游客可离线游玩并保留本机存档，旧游客数据不会自动转入账号。收藏、探索记录和成就在登录时读取，并在重新打开相关页面时刷新。账号保存需要联网，未确认的沙盘保存可用同一个编号重试。云端每账号保留最多 40 份存档。
+
+2.1.1 修复了 Windows 游客收藏落盘后却提示失败的问题，可识别 2.1.0 已经写入应用数据目录的收藏。更早版本按随机本地端口存储的浏览器收藏不会跨端口自动合并。账号会话过期时，会在本次运行期间为原账号保留沙盘草稿；退出应用不会保存这份内存草稿。发布后可用 `python -I deploy/verify-downloads.py` 实际完整下载两份安装包并与本地 SHA-256 对照，同时检查断点续传。
+
+云端接口前缀为 `/cosmic-api/v1`。`POST /register` 和 `POST /login` 接收 `{username, password}`，返回 `{username, token, profile}`；个人接口从 `Authorization: Bearer <token>` 识别账号，不接受客户端指定数据所属人。`GET /profile` 返回 `favorites`、`visited` 和 `achievements`；`PUT /favorites/:id` 传 `{saved}`，`PUT /visits/:id` 和 `PUT /achievements/:id` 记录单项进度。`GET /saves` 列表、`GET /saves/:id` 读档、`POST /saves` 新建、`DELETE /saves/:id` 删档。创建使用 `{id, name, preset, data}`；同一账号按相同 `id` 重试相同内容不会重复建档。`POST /logout` 使当前令牌失效。
+
+公开服务以 server/account-service.mjs 启动。账号、会话、个人数据及存档存放于独立的 SQLite 文件，启动时运行 [账号数据库迁移](server/sql/001-accounts.sql)。COSMIC_DOWNLOAD_DIR 指定安装包目录，COSMIC_ACCOUNT_DATA 指定账号数据目录。部署配置见 [systemd 服务](deploy/cosmic-atlas.service) 和 [Nginx 路由](deploy/nginx.cosmic.conf)。
+
+npm run build:apk 需要原有 Android 签名证书和环境变量 COSMIC_ANDROID_KEYSTORE_PASSWORD。可通过 COSMIC_ANDROID_KEYSTORE 指定证书库，使用相同签名的 APK 才能覆盖安装。Windows 便携 EXE 暂无 Authenticode 签名。
 
 ---
 

@@ -690,6 +690,10 @@ if (WORK/'polish.py').exists():
     s=runpy.run_path(str(WORK/'polish.py'))['apply'](s,ROOT,WORK)
 if (WORK/'polish-aaa.css').exists():
     replace('</head>', '<style>\n' + (WORK/'polish-aaa.css').read_text(encoding='utf-8') + '\n</style>\n</head>')
+replace('      <button id="btn-audio"', '      <button id="btn-cosmic-account" type="button" class="glass-btn rounded-xl px-2.5 py-1.5 text-xs whitespace-nowrap" aria-haspopup="dialog">账号</button>\n      <button id="btn-audio"')
+replace('</body>', (WORK/'account.html').read_text(encoding='utf-8')+'\n</body>')
+replace('    const BOOK_TEXTURES=', (WORK/'account.js').read_text(encoding='utf-8')+'\n    const BOOK_TEXTURES=')
+replace('        cosmicBook.bind();', '        cosmicBook.bind();\n        cosmicAccount.bind();')
 # Static CSS and optional offline module maps are generated separately.
 if (WORK/'tailwind.css').exists():
     replace('  <script src="https://cdn.tailwindcss.com"></script>', '<style>'+ (WORK/'tailwind.css').read_text(encoding='utf-8')+'</style>')
