@@ -24,6 +24,14 @@
 | Android APK | 7,723,038 | `3d504cfe690bfab3eb9ea1fbf128c724d28116a25f59d0279e21e8d143b23749` |
 | Windows EXE | 117,504,734 | `0570fbbf2b5ac0e2a8726df10be5cae2983c71570b8c6daea4d623104374bb7d` |
 
+## 部署
+
+- 服务器 `124.220.54.64`：`/opt/cosmic-atlas/releases/3.2.0-20261201`，`current` 软链原子切换，3.1.0 / 2.1.1 保留回滚；`systemctl restart cosmic-atlas` 后 active。
+- `/cosmic/app/` 提供最新单文件页面；下载页列出 3.2.0 安装包。
+- 公网回下载 SHA-256 与本地完全一致：`3d504cfe…23749`（APK）、`0570fbbf…4bb7d`（EXE）。
+- 公网端到端：19/19 通过（含 z19 卫星影像、搜索、太阳时刻、巡览、隐藏按钮），控制台 0 error。
+- 全部公网入口 HTTP 200：`/cosmic/`、`/cosmic/app/`、`/cosmic-api/v1/health`、两个安装包。
+
 ## 边界
 
 - 卫星详查需要联网；离线时保留最近影像并提示，3D 影像台其余功能不受影响。
