@@ -5210,10 +5210,20 @@ body[data-layout="mobile"] #img-diag-pop { right: 8px; top: 132px; }
       return template;
     }
 
+    // 模型路径跟随文档所在目录：EXE/根路径下解析为 /models/，
+    // 部署在 /cosmic/app/ 子路径时解析为 /cosmic/app/models/，file:// 下同样可用。
+    const GLB_BASE = (() => {
+      try {
+        const path = location.pathname;
+        const dir = path.endsWith('/') ? path : path.slice(0, path.lastIndexOf('/') + 1);
+        return dir + 'models/';
+      } catch (e) { return '/models/'; }
+    })();
+
     async function loadGLBModel(name) {
       if (GLB_CACHE.has(name)) return GLB_CACHE.get(name);
       if (GLB_LOADING.has(name)) return GLB_LOADING.get(name);
-      const p = fetch(`/models/${name}.glb`)
+      const p = fetch(`${GLB_BASE}${name}.glb`)
         .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); })
         .then(buf => { const grp = parseGLB(buf); GLB_CACHE.set(name, grp); return grp; })
         .catch(() => null);

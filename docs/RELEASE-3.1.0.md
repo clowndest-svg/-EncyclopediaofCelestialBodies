@@ -48,4 +48,15 @@
 - 影像台为**离线影像复刻**，不接入在线瓦片服务；「飞往地标」是下潜到真实影像地表，不是街道级矢量底图。
 - 月球/火星贴图为 3072 级，贴地机位的细节由程序化地形补足，非实测测高数据。
 - `缩放` 读数由相机与最近天体的距离反解，与 MapLibre 的缩放级别仅量纲相近，不表示真实瓦片级别。
+## 五、部署（124.220.54.64）
+
+- 新版本目录 `/opt/cosmic-atlas/releases/3.1.0-20261201`，`current` 软链已原子切换到该目录，`2.1.1-20261129` 保留作回滚。
+- `cosmic-atlas.service` 新增 `Environment=COSMIC_APP_DIR=/opt/cosmic-atlas/current/app`（原 unit 已备份到 `/root/cosmic-atlas.service.bak-*`）。
+- `server/account-service.mjs` 新增 `/cosmic/app`、`/cosmic/app/`、`/cosmic/app/encyclopedia-catalog.js`、`/cosmic/app/models/:name` 四条受控静态路由；未设置 `COSMIC_APP_DIR` 时行为与之前完全一致。
+- `glb-loader.js` 的模型路径由绝对 `/models/` 改为跟随文档目录，避免子路径部署下 17 个 `.glb` 请求 502。
+- 公网校验（均 HTTP 200）：`/cosmic/` 1979B、`/cosmic/app/` 6,001,667B、`/cosmic/app/encyclopedia-catalog.js`、`/cosmic/app/models/occ_ring.glb` 84,944B、`/cosmic-api/v1/health`。
+- 公网端到端（Playwright + 系统 Chrome）：L0-I 就绪、地球贴图加载、`全球影像 缩放 1.10 / 俯仰角 0.0°`、`从月球看地球 缩放 14.26 / 俯仰角 71.5°`、`飞往地标 缩放 13.80 / 俯仰角 68.4°`，**控制台 0 error、0 个 4xx/5xx 请求**。
+
+## 六、已知边界
+
 - 本次未重新构建 Windows EXE 与 Android APK（APK 需要原有签名口令 `COSMIC_ANDROID_KEYSTORE_PASSWORD`，未提供）；服务器上保留 2.1.1 安装包，新增的 Web 版可直接体验 3.1.0 的全部效果。
