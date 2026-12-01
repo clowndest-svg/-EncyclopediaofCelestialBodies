@@ -34,7 +34,7 @@ function limiter(maxKeys) {
 }
 
 export function createAccountService({
-  dataDir, downloadDir, proxyNetwork = false,
+  dataDir, downloadDir, appDir, proxyNetwork = false,
   catalogDir = new URL('./data/', import.meta.url)
 }) {
   const ids = new Set();
@@ -109,6 +109,30 @@ export function createAccountService({
     api.get('/health', async () => ({ ok: true }));
   }, { prefix });
 
+  // 万象寰宇 Web 版（单文件产物 + 百科目录 + glb 模型）
+  // 仅当 COSMIC_APP_DIR 指向一个真实目录时启用，未设置时行为与之前完全一致。
+  if (appDir) {
+    const sendFile = async (reply, absPath, type, cache) => {
+      const info = await stat(absPath).catch(() => null);
+      if (!info || !info.isFile()) throw fail(404, '文件不存在');
+      const etag = '"' + info.size.toString(16) + '-' + Math.trunc(info.mtimeMs).toString(16) + '"';
+      reply.type(type).header('Cache-Control', cache)
+        .header('X-Content-Type-Options', 'nosniff').header('ETag', etag);
+      return reply.send(createReadStream(absPath));
+    };
+    const appHtml = join(appDir, 'cosmic_atlas_3_0.html');
+    const serveHtml = async (_req, reply) => sendFile(reply, appHtml, 'text/html; charset=utf-8', 'no-cache');
+    app.get('/cosmic/app', serveHtml);
+    app.get('/cosmic/app/', serveHtml);
+    app.get('/cosmic/app/encyclopedia-catalog.js', async (_req, reply) =>
+      sendFile(reply, join(appDir, 'encyclopedia-catalog.js'), 'application/javascript; charset=utf-8', 'public, max-age=3600'));
+    app.get('/cosmic/app/models/:name', async (req, reply) => {
+      const name = String(req.params.name || '');
+      if (!/^[a-z0-9_-]+\.glb$/i.test(name)) throw fail(404, '模型不存在');
+      return sendFile(reply, join(appDir, 'models', name), 'model/gltf-binary', 'public, max-age=3600');
+    });
+  }
+
   if (downloadDir) {
     app.get('/cosmic/', async (_req, reply) => reply
       .header('Cache-Control', 'no-cache').header('X-Content-Type-Options', 'nosniff')
@@ -162,6 +186,7 @@ if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === imp
   const app = createAccountService({
     dataDir: process.env.COSMIC_ACCOUNT_DATA ?? './server/data',
     downloadDir: process.env.COSMIC_DOWNLOAD_DIR,
+    appDir: process.env.COSMIC_APP_DIR,
     proxyNetwork: process.env.COSMIC_PROXY_NETWORK || false,
   });
   await app.listen({ host: process.env.COSMIC_ACCOUNT_HOST ?? '127.0.0.1', port: Number(process.env.COSMIC_ACCOUNT_PORT ?? 8091) });

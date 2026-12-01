@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+const b = await chromium.launch({ headless: true, executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: ['--use-angle=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--allow-file-access-from-files'] });
+const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+const errs = [];
+p.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
+p.on('console', m => { if (m.type()==='error' && !/models\/|ERR_FAILED|CORS/.test(m.text())) errs.push('CONSOLE ' + m.text().slice(0,160)); });
+await p.goto(pathToFileURL(path.resolve('cosmic_atlas_3_0.html')).href + '?test=1', { waitUntil: 'load', timeout: 180000 });
+await p.waitForFunction(() => window.__atlas, { timeout: 180000 });
+await p.waitForTimeout(2000);
+await p.locator('.scale-btn[data-scale="L0I"]').click();
+await p.waitForTimeout(3000);
+const sn = await p.evaluate(() => window.__atlas.snapshot());
+console.log(JSON.stringify({ scale: sn.scale, imagerReady: sn.imager && sn.imager.ready, earthTex: sn.imager && sn.imager.earthTex, errors: errs.slice(0,5) }, null, 1));
+await p.screenshot({ path: '.work/regress/file-offline.png' });
+await b.close();

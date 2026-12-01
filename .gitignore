@@ -4,6 +4,10 @@ node_modules/
 server/data/*.sqlite*
 server/data/source-downloads/
 .work/screenshots/
+.work/archive/
+.work/regress/
+.work/imgshots/
+.work/tex-src/
 .work/cosmic_atlas_3_0.pre-polish.html
 .work/runtime-check.mjs
 .work/*-results.json
@@ -25,3 +29,4 @@ android/_build/
 android/cosmic-release.jks
 .agents/handoff/
 release-qa/
+.work/server.log

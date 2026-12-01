@@ -1,0 +1,37 @@
+  <!-- ==================== 深空影像台 HUD (L0-I) ==================== -->
+  <div id="imager-hud" aria-hidden="true">
+    <div class="img-card img-title-card">
+      <div class="img-title-row">
+        <div class="img-title" id="img-scene-title">全球影像</div>
+      </div>
+      <div class="img-clock"><span id="img-clock">— UTC</span> · <span id="img-epoch">实时刻</span></div>
+      <div class="img-actions">
+        <button type="button" class="img-chip" data-img-act="fromMoon">从月球看地球</button>
+        <span class="img-chip-sep">·</span>
+        <button type="button" class="img-chip" data-img-act="landmark">飞往地标</button>
+        <button type="button" class="img-chip" data-img-act="view">视角</button>
+        <button type="button" class="img-chip" data-img-act="layers">图层</button>
+        <button type="button" class="img-chip" data-img-act="diag">诊断</button>
+      </div>
+    </div>
+
+    <div class="img-card img-telemetry">
+      <span>缩放 <b id="img-zoom">1.10</b></span>
+      <span class="img-sep"></span>
+      <span>俯仰角 <b id="img-pitch">0.1°</b></span>
+    </div>
+
+    <div class="img-card img-rail" id="img-rail" role="listbox" aria-label="天体选择"></div>
+
+    <div class="img-card img-credit" id="img-credit" title="点击展开/收起数据来源">
+      <span class="img-credit-dot"></span>
+      <span class="img-credit-body" id="img-credit-body">数据来源 NASA Blue Marble · NASA GSFC / Reto Stöckli · USGS Astrogeology · Solar System Scope (CC BY 4.0)</span>
+    </div>
+
+    <div class="img-card img-pop" id="img-view-pop"></div>
+    <div class="img-card img-pop" id="img-layer-pop"></div>
+    <div class="img-card img-pop" id="img-diag-pop"></div>
+
+    <div class="img-caption" id="img-caption"></div>
+  </div>
+

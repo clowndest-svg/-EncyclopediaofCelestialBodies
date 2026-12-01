@@ -1,0 +1,283 @@
+/* =========================================================================
+   深空影像台 L0-I · DEEP SPACE IMAGER
+   复刻参考影像观测台：左上任务卡 / 右上遥测 / 右侧星球导轨 / 左下数据来源
+   ========================================================================= */
+
+body.img-mode #left-panel,
+body.img-mode #right-panel,
+body.img-mode #toggle-left-btn,
+body.img-mode #toggle-right-btn,
+body.img-mode .atlas-library-launch,
+body.img-mode #btn-cosmic-book,
+body.img-mode #btn-sandbox-game,
+body.img-mode .sandbox-launch-btn,
+body.img-mode #scene-title,
+body.img-mode #scene-subtitle { display: none !important; }
+
+#imager-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .45s ease;
+  font-feature-settings: "tnum" 1;
+}
+#imager-hud.on { opacity: 1; }
+#imager-hud .img-card {
+  pointer-events: auto;
+  background: linear-gradient(168deg, rgba(9, 16, 30, .82) 0%, rgba(4, 8, 16, .90) 100%);
+  border: 1px solid rgba(182, 214, 248, .14);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .07);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+}
+
+/* ---------- 左上任务卡 ---------- */
+.img-title-card {
+  position: absolute;
+  left: 12px;
+  top: 62px;
+  min-width: 176px;
+  padding: 8px 10px 9px;
+}
+.img-title-row { display: flex; align-items: baseline; gap: 8px; }
+.img-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #eaf4ff;
+  text-shadow: 0 0 18px rgba(125, 211, 252, .35);
+  transition: opacity .3s ease;
+}
+.img-title::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: #7dd3fc;
+  box-shadow: 0 0 8px #7dd3fc;
+  vertical-align: middle;
+  animation: imgPulse 2.4s ease-in-out infinite;
+}
+@keyframes imgPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+.img-clock {
+  margin-top: 1px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: .04em;
+  color: #8fa6c4;
+}
+.img-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+}
+.img-chip {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #9fb6d4;
+  font-size: 11px;
+  line-height: 1;
+  padding: 4px 5px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease;
+  white-space: nowrap;
+}
+.img-chip:hover { color: #eaf4ff; background: rgba(125, 211, 252, .13); }
+.img-chip.on { color: #7dd3fc; background: rgba(125, 211, 252, .16); }
+.img-chip-sep { color: #3d4d63; font-size: 10px; align-self: center; }
+
+/* ---------- 右上遥测 ---------- */
+.img-telemetry {
+  position: absolute;
+  right: 12px;
+  top: 62px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 10px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  color: #9fb6d4;
+  letter-spacing: .02em;
+}
+.img-telemetry b {
+  color: #eaf4ff;
+  font-weight: 600;
+  margin-left: 3px;
+}
+.img-telemetry .img-sep { width: 1px; height: 10px; background: rgba(148, 163, 184, .28); }
+
+/* ---------- 右侧星球导轨 ---------- */
+.img-rail {
+  position: absolute;
+  right: 12px;
+  top: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 5px 4px;
+}
+.img-rail-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px 4px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: #a9bdd8;
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  transition: background .18s ease, color .18s ease;
+  white-space: nowrap;
+}
+.img-rail-item:hover { background: rgba(125, 211, 252, .1); color: #eaf4ff; }
+.img-rail-item.active {
+  background: rgba(125, 211, 252, .16);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 252, .32);
+}
+.img-rail-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+  box-shadow: 0 0 6px currentColor;
+}
+.img-rail-item.active .img-rail-dot { animation: imgPulse 2.6s ease-in-out infinite; }
+
+/* ---------- 左下数据来源 ---------- */
+.img-credit {
+  position: absolute;
+  left: 12px;
+  bottom: 92px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
+  font-size: 10px;
+  color: #8fa6c4;
+  letter-spacing: .02em;
+  cursor: pointer;
+  max-width: min(72vw, 720px);
+}
+.img-credit .img-credit-body {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: max-width .3s ease, opacity .3s ease;
+}
+.img-credit.collapsed .img-credit-body { max-width: 0; opacity: 0; }
+.img-credit a { color: #9fc8ea; text-decoration: none; }
+.img-credit a:hover { text-decoration: underline; }
+.img-credit-dot { width: 5px; height: 5px; border-radius: 50%; background: #7dd3fc; box-shadow: 0 0 6px #7dd3fc; flex: 0 0 5px; }
+
+/* ---------- 弹出面板 ---------- */
+.img-pop {
+  position: absolute;
+  min-width: 176px;
+  padding: 8px;
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+}
+.img-pop.on { display: flex; }
+#img-view-pop { left: 12px; top: 168px; }
+#img-layer-pop { left: 12px; top: 168px; }
+#img-diag-pop { right: 12px; top: 310px; min-width: 210px; }
+.img-pop-head {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #6f88a6;
+  padding: 1px 6px 4px;
+  border-bottom: 1px solid rgba(148, 163, 184, .16);
+  margin-bottom: 3px;
+}
+.img-pop-item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: #b9cbe2;
+  font-size: 11.5px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: background .16s ease, color .16s ease;
+}
+.img-pop-item:hover { background: rgba(125, 211, 252, .12); color: #fff; }
+.img-pop-item.on { color: #7dd3fc; }
+.img-pop-item .img-pop-tick { font-size: 10px; opacity: 0; }
+.img-pop-item.on .img-pop-tick { opacity: 1; }
+.img-diag-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 10.5px;
+  color: #8fa6c4;
+  padding: 2px 6px;
+}
+.img-diag-row b { color: #dceaf8; font-weight: 600; }
+
+/* ---------- 电影字幕 ---------- */
+.img-caption {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(28px, 6vw, 74px);
+  font-weight: 800;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  color: #f2f8ff;
+  text-shadow: 0 0 40px rgba(125, 211, 252, .55), 0 6px 30px rgba(0, 0, 0, .8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .9s ease, letter-spacing 2.4s ease;
+  white-space: nowrap;
+}
+.img-caption.on { opacity: .96; letter-spacing: .42em; }
+
+/* ---------- 移动端 ---------- */
+body[data-layout="mobile"] .img-title-card { top: 62px; left: 8px; min-width: 0; padding: 6px 8px; }
+body[data-layout="mobile"] .img-title { font-size: 13px; }
+body[data-layout="mobile"] .img-actions { gap: 2px; }
+body[data-layout="mobile"] .img-chip { font-size: 10.5px; padding: 4px 4px; }
+body[data-layout="mobile"] .img-telemetry { top: auto; bottom: 128px; right: 8px; font-size: 10px; padding: 4px 8px; }
+body[data-layout="mobile"] .img-rail {
+  top: auto;
+  bottom: 76px;
+  right: 8px;
+  left: 8px;
+  flex-direction: row;
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding: 4px;
+  scrollbar-width: none;
+}
+body[data-layout="mobile"] .img-rail::-webkit-scrollbar { display: none; }
+body[data-layout="mobile"] .img-rail-item { font-size: 10.5px; padding: 3px 7px; }
+body[data-layout="mobile"] .img-credit { bottom: 168px; left: 8px; max-width: 60vw; font-size: 9px; }
+body[data-layout="mobile"] #img-view-pop,
+body[data-layout="mobile"] #img-layer-pop { left: 8px; top: 132px; }
+body[data-layout="mobile"] #img-diag-pop { right: 8px; top: 132px; }
+
+@media (max-height: 640px) {
+  .img-rail { max-height: 52vh; overflow-y: auto; }
+}

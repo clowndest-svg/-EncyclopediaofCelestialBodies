@@ -685,11 +685,52 @@ replace('''        gl_FragColor = vec4(finalCol, 1.0);
     `;
 
     // 地球动态云层着色器''')
+# ---------------------------------------------------------------------------
+# 深空影像台 L0-I · DEEP SPACE IMAGER
+# 复刻参考视频的「真实影像行星观测台」：NASA 影像 + 解析大气散射 + 电影机位。
+# ---------------------------------------------------------------------------
+if (WORK/'imager.js').exists():
+    # 1) 影像贴图（WebP，离线内联）
+    if (WORK/'imager-textures.json').exists():
+        replace('    // 尺度分组容器', '    const IMAGER_TEXTURES=' + (WORK/'imager-textures.json').read_text(encoding='utf-8') + ';\n    // 尺度分组容器')
+    # 3) HUD 结构
+    replace('  <!-- ==================== 核心 Three.js', (WORK/'imager.html.txt').read_text(encoding='utf-8') + '  <!-- ==================== 核心 Three.js')
+    # 4) 模块本体
+    replace('    // 尺度分组容器', (WORK/'imager.js').read_text(encoding='utf-8') + '\n    // 尺度分组容器')
+    # 5) 尺度注册
+    replace("      L0B: { name: 'L0-B 地球地表生态', ruler: '标尺: 微缩生态 1:5000', camPos: [36, 24, 42], target: [0, 3, 0] },",
+            "      L0B: { name: 'L0-B 地球地表生态', ruler: '标尺: 微缩生态 1:5000', camPos: [36, 24, 42], target: [0, 3, 0] },\n"
+            "      L0I: { name: 'L0-I 深空影像台', ruler: '标尺: 真实影像观测 · 地球半径 6371 km', camPos: [7, 21, 67], target: [0, 0, 0] },")
+    replace('      L5: new THREE.Group()\n    };', '      L5: new THREE.Group(),\n      L0I: new THREE.Group()\n    };')
+    # 6) 底部 Dock 按钮
+    replace('      <button data-scale="L0B"',
+            '      <button data-scale="L0I" class="scale-btn glass-btn rounded-xl px-3 py-2 text-xs whitespace-nowrap flex flex-col items-center min-w-[78px] border-sky-400/40">\n'
+            '        <span class="font-mono-tech text-[10px] text-sky-300">L0-I</span>\n'
+            '        <span class="font-medium mt-0.5">影像台</span>\n'
+            '      </button>\n'
+            '      <button data-scale="L0B"')
+    # 7) 尺度切换：进出钩子
+    s = re.sub(r"(function switchScale\(scaleKey\) \{\n)", r"\1      if (scaleKey !== 'L0I') imagerExit();\n", s, count=1)
+    replace("      if (scaleKey === 'L0') lockToBody(l0Earth, false);",
+            "      if (scaleKey === 'L0I') imagerEnter();\n      else if (scaleKey === 'L0') lockToBody(l0Earth, false);")
+    # 8) 主循环钩子
+    replace("      controls.update();\n      if(state.currentScale==='L2'",
+            "      if (state.currentScale === 'L0I') imagerFrame(rawDt);\n      controls.update();\n      if(state.currentScale==='L2'")
+    # 9) 启动时构建
+    replace('        buildL5CosmicWeb();', '        buildL5CosmicWeb();\n        initImager();')
+    # 9.5) 「⌖ 全景」在影像台内回到全球机位，避免被 frameOverview 覆盖
+    s = re.sub(r"(function frameOverview\(\) \{\n)", r"\1      if (state.currentScale === 'L0I') { imagerHome(); return; }\n", s, count=1)
+    # 10) 测试钩子
+    replace('            layout:document.body.dataset.layout,projectiles:lab.projectiles.length',
+            '            imager:imagerSnapshot(),layout:document.body.dataset.layout,projectiles:lab.projectiles.length')
+
 # Final visual polish layer (icons + stylesheet injected last so it wins the cascade).
 if (WORK/'polish.py').exists():
     s=runpy.run_path(str(WORK/'polish.py'))['apply'](s,ROOT,WORK)
 if (WORK/'polish-aaa.css').exists():
     replace('</head>', '<style>\n' + (WORK/'polish-aaa.css').read_text(encoding='utf-8') + '\n</style>\n</head>')
+if (WORK/'imager.css').exists():
+    replace('</head>', '<style>\n' + (WORK/'imager.css').read_text(encoding='utf-8') + '\n</style>\n</head>')
 replace('      <button id="btn-audio"', '      <button id="btn-cosmic-account" type="button" class="glass-btn rounded-xl px-2.5 py-1.5 text-xs whitespace-nowrap" aria-haspopup="dialog">账号</button>\n      <button id="btn-audio"')
 replace('</body>', (WORK/'account.html').read_text(encoding='utf-8')+'\n</body>')
 replace('    const BOOK_TEXTURES=', (WORK/'account.js').read_text(encoding='utf-8')+'\n    const BOOK_TEXTURES=')
