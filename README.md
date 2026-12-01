@@ -182,9 +182,12 @@ REDIS_URL=redis://127.0.0.1:6379
 - [下载页](https://scientificexploration.art/cosmic/)
 - [Windows 64 位便携 EXE](https://scientificexploration.art/cosmic/download/cosmic-atlas-windows-x64.exe)
 - [Android APK](https://scientificexploration.art/cosmic/download/cosmic-atlas-android.apk)
-- [2.1.1 安装包 SHA-256 校验清单](deploy/SHA256SUMS-2.1.1.txt)（取自已完整回下载并验收的公开文件）
+- [3.2.0 安装包 SHA-256 校验清单](deploy/SHA256SUMS-3.2.0.txt)
+- [2.1.1 安装包 SHA-256 校验清单](deploy/SHA256SUMS-2.1.1.txt)（历史版本）
 
 从主界面的「账号」打开注册或登录。关闭应用后需要重新登录。游客可离线游玩并保留本机存档，旧游客数据不会自动转入账号。收藏、探索记录和成就在登录时读取，并在重新打开相关页面时刷新。账号保存需要联网，未确认的沙盘保存可用同一个编号重试。云端每账号保留最多 40 份存档。
+
+3.2.0 影像台新增 100+ 按国家分组的地标与 GPS 级卫星详查（Esri 影像瓦片，可放大到房屋与树木；瓦片仅驻留浏览器内存，不写本地磁盘），并加入太阳时刻、自动巡览、地标信息卡，修复了地球晨昏橙色光带与影像台内无效按钮。
 
 2.1.1 修复了 Windows 游客收藏落盘后却提示失败的问题，可识别 2.1.0 已经写入应用数据目录的收藏。更早版本按随机本地端口存储的浏览器收藏不会跨端口自动合并。账号会话过期时，会在本次运行期间为原账号保留沙盘草稿；退出应用不会保存这份内存草稿。发布后可用 `python -I deploy/verify-downloads.py` 实际完整下载两份安装包并与本地 SHA-256 对照，同时检查断点续传。
 

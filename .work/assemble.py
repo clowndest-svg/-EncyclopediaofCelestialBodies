@@ -695,7 +695,11 @@ if (WORK/'imager.js').exists():
         replace('    // 尺度分组容器', '    const IMAGER_TEXTURES=' + (WORK/'imager-textures.json').read_text(encoding='utf-8') + ';\n    // 尺度分组容器')
     # 3) HUD 结构
     replace('  <!-- ==================== 核心 Three.js', (WORK/'imager.html.txt').read_text(encoding='utf-8') + '  <!-- ==================== 核心 Three.js')
-    # 4) 模块本体
+    # 4) 模块本体（地标数据集 → 卫星详查 → 影像台主模块）
+    if (WORK/'imager-landmarks.js').exists():
+        replace('    // 尺度分组容器', (WORK/'imager-landmarks.js').read_text(encoding='utf-8') + '\n    // 尺度分组容器')
+    if (WORK/'imager-map.js').exists():
+        replace('    // 尺度分组容器', (WORK/'imager-map.js').read_text(encoding='utf-8') + '\n    // 尺度分组容器')
     replace('    // 尺度分组容器', (WORK/'imager.js').read_text(encoding='utf-8') + '\n    // 尺度分组容器')
     # 5) 尺度注册
     replace("      L0B: { name: 'L0-B 地球地表生态', ruler: '标尺: 微缩生态 1:5000', camPos: [36, 24, 42], target: [0, 3, 0] },",

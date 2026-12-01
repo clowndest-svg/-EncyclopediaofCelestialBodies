@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TOOLS = 'D:\\RuanJian\\CosmicDesktopTools';
 const STAGE = path.join(TOOLS, '_staging');
-const OUT = path.join(ROOT, 'dist_exe');
+const OUT = process.env.COSMIC_EXE_OUT || path.join(ROOT, 'dist_exe');
 
 function copyRecursive(src, dst) {
   fs.cpSync(src, dst, { recursive: true, force: true });
@@ -77,7 +77,7 @@ const desktopDeps = Object.fromEntries(Object.entries(rootPkg.dependencies || {}
 const stagePkg = {
   name: 'cosmic-atlas-sandbox2',
   productName: '万象寰宇-宇宙沙盘2',
-  version: '2.1.1',
+  version: '3.2.0',
   description: '万象寰宇 · 宇宙沙盘 2 & 25,262 条星海百科桌面独立版',
   author: 'Cosmic Atlas Studio',
   main: 'desktop/main.cjs',

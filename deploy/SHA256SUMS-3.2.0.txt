@@ -1,0 +1,5 @@
+# 万象寰宇 3.2.0 · 发布产物 SHA-256
+# 生成时间：2026-12-01（UTC+8）
+# 校验方法：sha256sum -c deploy/SHA256SUMS-3.2.0.txt
+3d504cfe690bfab3eb9ea1fbf128c724d28116a25f59d0279e21e8d143b23749  cosmic-atlas-android.apk
+0570fbbf2b5ac0e2a8726df10be5cae2983c71570b8c6daea4d623104374bb7d  cosmic-atlas-windows-x64.exe

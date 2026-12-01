@@ -19,22 +19,14 @@
       { id: 'neptune', name: '海王星', color: '#5b7ce8', r: 21, pos: [1440, -150, -920] }
     ];
 
-    const IMG_LANDMARKS = [
-      { id: 'everest', name: '珠穆朗玛峰', lat: 27.9881, lon: 86.9250, alt: 0.16 },
-      { id: 'tokyo',   name: '东京湾',     lat: 35.45,   lon: 139.75, alt: 0.12 },
-      { id: 'reef',    name: '大堡礁',     lat: -18.28,  lon: 147.70, alt: 0.20 },
-      { id: 'sahara',  name: '撒哈拉沙丘', lat: 23.80,   lon: 11.20,  alt: 0.18 },
-      { id: 'amazon',  name: '亚马逊河口', lat: -0.60,   lon: -50.00, alt: 0.22 },
-      { id: 'iceland', name: '冰岛火山',   lat: 64.40,   lon: -18.30, alt: 0.14 }
-    ];
-
     const IMG_LAYERS = [
       { key: 'clouds', label: '云层' },
       { key: 'atmo', label: '大气散射' },
       { key: 'lights', label: '城市灯光' },
       { key: 'nebula', label: '星云尘埃' },
       { key: 'orbit', label: '轨道线' },
-      { key: 'flare', label: '太阳耀斑' }
+      { key: 'flare', label: '太阳耀斑' },
+      { key: 'warm', label: '晨昏暖色' }
     ];
 
     // ---------- 噪声与通用 GLSL 片段 ----------
@@ -203,7 +195,7 @@
 
         // 晨昏线暖色散射
         float ndlGeo = dot(Ng, L);
-        float sunset = pow(1.0 - clamp(abs(ndlGeo) * 3.4, 0.0, 1.0), 6.0);
+        float sunset = pow(1.0 - clamp(abs(ndlGeo) * 8.0, 0.0, 1.0), 8.0);
         col += vec3(1.0, 0.45, 0.18) * sunset * uSunset * (1.0 - ocean * 0.35);
 
         col = mix(col, col * uTintColor, uTint);
@@ -533,7 +525,7 @@
         moonAngle: 0.9,
         freezeMoon: false,
         lockSpin: false,
-        layers: { clouds: true, atmo: true, lights: true, nebula: true, orbit: true, flare: true },
+        layers: { clouds: true, atmo: true, lights: true, nebula: true, orbit: true, flare: true, warm: true },
         preset: 'global',
         tween: null,
         queue: [],
@@ -650,7 +642,7 @@
         uBump: { value: 0.85 }, uDetail: { value: 1.0 }, uClose: { value: 0 },
         uSpec: { value: 1.0 }, uNightBoost: { value: 1.0 }, uTint: { value: 0 },
         uTintColor: { value: new THREE.Color(0xffffff) },
-        uCloudShadow: { value: 0.42 }, uExposure: { value: 1.0 }, uSunset: { value: 0.26 },
+        uCloudShadow: { value: 0.42 }, uExposure: { value: 1.0 }, uSunset: { value: 0.12 },
         uTexFade: { value: 0.0 }, uCraterAmt: { value: 0.0 },
         uSunDir: { value: sunDir }, uSunLocal: { value: new THREE.Vector3(1, 0, 0) },
         uTime: { value: 0 }
@@ -1088,6 +1080,7 @@
 
     function imgGotoPreset(key, opts) {
       if (!imager) return;
+      if (!(opts && opts.fromTour)) imgStopTour();
       let meta = IMG_PRESET_META[key];
       if (!meta && imager.bodies[key]) {
         const nm = (IMG_PLANETS.find((x) => x.id === key) || {}).name || '天体';
@@ -1116,6 +1109,15 @@
         ]);
         imgSetTitle('三维地形');
         imgCaption('飞往地标 · ' + lm.name);
+        const pc = document.getElementById('img-place-card');
+        if (pc) {
+          pc.classList.add('on');
+          const q = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+          q('img-place-name', lm.name);
+          q('img-place-country', lm.country + ' · ' + lm.region);
+          q('img-place-meta', `${lm.type}  ${Math.abs(lm.lat).toFixed(4)}°${lm.lat >= 0 ? 'N' : 'S'}  ${Math.abs(lm.lon).toFixed(4)}°${lm.lon >= 0 ? 'E' : 'W'}`);
+          q('img-place-desc', lm.desc || '');
+        }
         return;
       }
 
@@ -1144,7 +1146,64 @@
       }
     }
 
+    // ---------- 太阳时刻、昼面构图、自动巡览 ----------
+    let imgTourTimer = 0;
+    const IMG_TOUR_STEPS = ['global', 'fromMoon', 'moonOrbit', 'moonSurface', 'mars', 'landmark'];
+    let imgTourIndex = 0;
+
+    function imgSetSunHour(hour, sourceEvent) {
+      if (!imager) return;
+      const h = imgmapClamp(Number(hour) || 0, 0, 24);
+      // 24 小时映射到绕 Y 轴一整圈；保持约 11° 的太阳高度
+      const az = (h / 24) * Math.PI * 2 - Math.PI / 2;
+      IMG_SUN_DIR.set(Math.cos(az) * 0.978, 0.20, Math.sin(az) * 0.978).normalize();
+      // 所有 uSunDir 共用同一 Vector3；只需更新太阳光斑位置
+      if (imager.sunGroup) {
+        for (const spr of imager.sunGroup.children) spr.position.copy(IMG_SUN_DIR).multiplyScalar(1350);
+      }
+      const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+      const el = document.getElementById('img-sun-time');
+      if (el) el.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      if (!sourceEvent) {
+        const sl = document.getElementById('img-sun-slider');
+        if (sl) sl.value = String(h);
+      }
+    }
+
+    function imgFaceSun() {
+      if (!imager) return;
+      const camDir = camera.position.clone().sub(imgEarthWorldPos(new THREE.Vector3())).normalize();
+      let az = Math.atan2(camDir.z, camDir.x);
+      let hour = ((az + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+      imgSetSunHour(hour, false);
+      imgCaption('日照面已朝向观测者');
+    }
+
+    function imgStopTour() {
+      if (imgTourTimer) { clearInterval(imgTourTimer); imgTourTimer = 0; }
+      const b = document.querySelector('[data-img-act="tour"]');
+      if (b) b.classList.remove('on');
+    }
+
+    function imgToggleTour() {
+      if (imgTourTimer) { imgStopTour(); imgCaption('巡览已暂停'); return; }
+      const b = document.querySelector('[data-img-act="tour"]');
+      if (b) b.classList.add('on');
+      imgTourIndex = 0;
+      const step = () => {
+        const key = IMG_TOUR_STEPS[imgTourIndex % IMG_TOUR_STEPS.length];
+        imgTourIndex++;
+        imgGotoPreset(key, { fromTour: true });
+      };
+      step();
+      imgTourTimer = setInterval(step, 8000);
+    }
+
     function imgSetTitle(text) {
+      if (text !== '三维地形') {
+        const pc = document.getElementById('img-place-card');
+        if (pc) pc.classList.remove('on');
+      }
       const el = document.getElementById('img-scene-title');
       if (!el) return;
       el.style.opacity = '0';
@@ -1194,22 +1253,69 @@
         { key: 'moonSurface', label: '月球地表' },
         { key: 'mars', label: '近看火星' }
       ];
-      viewPop.innerHTML = '<div class="img-pop-head">视角预设</div>' + viewItems.map((v) =>
-        `<button type="button" class="img-pop-item" data-view="${v.key}">${v.label}<span class="img-pop-tick">●</span></button>`).join('')
-        + '<div class="img-pop-head" style="margin-top:4px">飞往地标</div>'
-        + IMG_LANDMARKS.map((l) =>
-          `<button type="button" class="img-pop-item" data-landmark="${l.id}">${l.name}<span class="img-pop-tick">●</span></button>`).join('');
-      viewPop.querySelectorAll('[data-landmark]').forEach((el) => {
+      viewPop.classList.add('img-pop-wide');
+      const types = ['全部', '城市', '景区', '地貌', '古迹'];
+      viewPop.innerHTML = `
+        <div class="img-pop-head">视角预设</div>
+        ${viewItems.map((v) => `<button type="button" class="img-pop-item" data-view="${v.key}">${v.label}<span class="img-pop-tick">●</span></button>`).join('')}
+        <button type="button" class="img-pop-item img-pop-strong" data-view="map">🛰 卫星详查（可缩放至房屋）</button>
+        <div class="img-pop-head" style="margin-top:6px">地标 · ${IMG_LANDMARKS.length} 处</div>
+        <div class="img-pop-search">
+          <input type="search" id="img-place-search" placeholder="搜索国家 / 城市 / 景区…" autocomplete="off">
+          <div class="img-pop-types">${types.map((t, i) => `<button type="button" data-type="${t}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}</div>
+        </div>
+        <div id="img-place-list" class="img-pop-list"></div>
+      `;
+
+      const placeList = viewPop.querySelector('#img-place-list');
+      const renderPlaces = () => {
+        const q = (viewPop.querySelector('#img-place-search').value || '').trim().toLowerCase();
+        const typeBtn = viewPop.querySelector('.img-pop-types .on');
+        const type = typeBtn ? typeBtn.dataset.type : '全部';
+        const filtered = IMG_LANDMARKS.filter((l) =>
+          (type === '全部' || l.type === type) &&
+          (!q || `${l.name}${l.country}${l.region}${l.type}`.toLowerCase().includes(q))
+        );
+        if (!filtered.length) {
+          placeList.innerHTML = '<div class="img-pop-empty">没有匹配的地标</div>';
+          return;
+        }
+        const groups = new Map();
+        for (const l of filtered) {
+          if (!groups.has(l.country)) groups.set(l.country, []);
+          groups.get(l.country).push(l);
+        }
+        placeList.innerHTML = [...groups.entries()].map(([country, items], gi) => `
+          <details class="img-pop-group" ${gi < 2 || q ? 'open' : ''}>
+            <summary>${country}<span>${items.length}</span></summary>
+            ${items.map((l) => `<button type="button" class="img-pop-item" data-landmark="${l.id}">${l.name}<span class="img-pop-kind">${l.type}</span></button>`).join('')}
+          </details>`).join('');
+        placeList.querySelectorAll('[data-landmark]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const lm = IMG_LANDMARKS.find((l) => l.id === el.dataset.landmark);
+            imgGotoPreset('landmark', { landmark: lm });
+            viewPop.querySelectorAll('.img-pop-item').forEach((o) => o.classList.toggle('on', o === el));
+            viewPop.classList.remove('on');
+          });
+        });
+      };
+      viewPop.querySelector('#img-place-search').addEventListener('input', renderPlaces);
+      viewPop.querySelectorAll('.img-pop-types button').forEach((el) => {
         el.addEventListener('click', () => {
-          const lm = IMG_LANDMARKS.find((l) => l.id === el.dataset.landmark);
-          imgGotoPreset('landmark', { landmark: lm });
-          viewPop.querySelectorAll('.img-pop-item').forEach((o) => o.classList.toggle('on', o === el));
-          viewPop.classList.remove('on');
+          viewPop.querySelectorAll('.img-pop-types button').forEach((o) => o.classList.toggle('on', o === el));
+          renderPlaces();
         });
       });
+      renderPlaces();
+
       viewPop.querySelectorAll('[data-view]').forEach((el) => {
         el.addEventListener('click', () => {
-          imgGotoPreset(el.dataset.view);
+          if (el.dataset.view === 'map') {
+            if (imager.landmark) imgmapOpen(imager.landmark);
+            else imgmapOpen(IMG_LANDMARKS[0]);
+          } else {
+            imgGotoPreset(el.dataset.view);
+          }
           viewPop.querySelectorAll('.img-pop-item').forEach((o) => o.classList.toggle('on', o === el));
           viewPop.classList.remove('on');
         });
@@ -1246,6 +1352,21 @@
 
       act('fromMoon') && act('fromMoon').addEventListener('click', () => imgGotoPreset('fromMoon'));
       act('landmark') && act('landmark').addEventListener('click', () => imgGotoPreset('landmark'));
+      act('map') && act('map').addEventListener('click', () => {
+        imgmapOpen(imager.landmark || imgBestLandmark());
+      });
+      const sunSlider = document.getElementById('img-sun-slider');
+      sunSlider && sunSlider.addEventListener('input', (e) => imgSetSunHour(e.target.value, true));
+      act('dayface') && act('dayface').addEventListener('click', imgFaceSun);
+      act('tour') && act('tour').addEventListener('click', imgToggleTour);
+      act('shot') && act('shot').addEventListener('click', () => {
+        try { takeScreenshot(); } catch (e) { showToast('截图不可用'); }
+      });
+
+      const placeGo = document.getElementById('img-place-go');
+      placeGo && placeGo.addEventListener('click', () => {
+        if (imager.landmark) imgmapOpen(imager.landmark);
+      });
 
       const credit = document.getElementById('img-credit');
       credit && credit.addEventListener('click', () => credit.classList.toggle('collapsed'));
@@ -1279,6 +1400,13 @@
       if (imager.nebulaGroup) imager.nebulaGroup.visible = L.nebula;
       if (imager.orbitLine) imager.orbitLine.visible = L.orbit;
       if (imager.flareGroup) imager.flareGroup.visible = L.flare;
+      const warmBase = { earth: 0.12, moon: 0.10, mars: 0.30 };
+      for (const k of Object.keys(warmBase)) {
+        const body = imager.bodies[k];
+        if (body && body.uniforms && body.uniforms.uSunset) {
+          body.uniforms.uSunset.value = L.warm ? warmBase[k] : 0;
+        }
+      }
     }
 
     function imgRenderDiag() {
@@ -1305,6 +1433,7 @@
     function initImager() {
       if (imager) return;
       imager = buildImagerScene();
+      if (typeof initImagerMap === 'function') initImagerMap();
       bindImagerUI();
       imgApplyLayers();
       const b = imager.bodies.earth;
@@ -1341,6 +1470,8 @@
       imager.bodies.earth.mesh.rotation.y = -2.1;
       imager.bodies.earth.cloudMesh.rotation.y = -2.1;
 
+      imgSetSunHour(14, false);
+      imgFaceSun();
       imgApplyPose(imgPresetPose('global'), 50);
       imgSetTitle('全球影像');
       imgSetFocus('earth', false);
@@ -1357,11 +1488,17 @@
       imager.preset = 'global';
       imager.lockSpin = false;
       imager.freezeMoon = false;
+      imgSetSunHour(14, false);
+      imgFaceSun();
       imgApplyPose(imgPresetPose('global'), 50);
       imgSetTitle('全球影像');
     }
 
     function imagerExit() {
+      imgStopTour();
+      if (typeof imgmapClose === 'function') imgmapClose();
+      const pc = document.getElementById('img-place-card');
+      if (pc) pc.classList.remove('on');
       if (!imagerEntered) return;
       imagerEntered = false;
       document.body.classList.remove('img-mode');
@@ -1449,6 +1586,8 @@
 
       zoomEl.textContent = zoom.toFixed(2);
       pitchEl.textContent = pitch.toFixed(1) + '\u00b0';
+      const sunAltEl = document.getElementById('img-sun-alt');
+      if (sunAltEl) sunAltEl.textContent = Math.round(THREE.MathUtils.radToDeg(Math.asin(IMG_SUN_DIR.y))) + '°';
     }
 
     function imgClockTick() {
@@ -1570,6 +1709,8 @@
         controls: () => controls,
         THREE: () => THREE,
         moonWorld: () => imgMoonWorldPos(new THREE.Vector3()),
-        renderInfo: () => ({ ...renderer.info.render })
+        renderInfo: () => ({ ...renderer.info.render }),
+        landmarks: () => IMG_LANDMARKS,
+        map: () => imgmap
       };
     } catch (e) { /* noop */ }
