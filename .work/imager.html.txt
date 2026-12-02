@@ -13,13 +13,13 @@
           <button type="button" class="img-chip" data-img-act="diag">诊断 ▾</button>
           <button type="button" class="img-chip img-chip-orbit" data-img-act="fromMoon">从月球看地球</button>
           <button type="button" class="img-chip img-chip-detail on" data-img-act="labels">标注</button>
+          <button type="button" class="img-chip" data-img-act="shot" title="保存高清截图">截图</button>
         </div>
         <div class="img-sun-row">
           <span class="img-sun-label">☀ <b id="img-sun-time">14:00</b></span>
           <input type="range" id="img-sun-slider" min="0" max="24" step="0.25" value="14" aria-label="太阳时刻">
           <button type="button" class="img-chip" data-img-act="dayface" title="让当前视角处于日照面">昼面</button>
           <button type="button" class="img-chip" data-img-act="tour" title="自动巡览六个机位">巡览</button>
-          <button type="button" class="img-chip" data-img-act="shot" title="保存高清截图">截图</button>
         </div>
       </div>
 

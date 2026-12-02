@@ -1188,7 +1188,7 @@
         imgSetCredit(null);
       }
       if (imager.descent) imager.descent = null;
-      if (typeof imgmapClose === 'function') { imgmapSetInteractive(false); imgmapClose(true); }
+      if (typeof imgmapClose === 'function') imgmapClose();
       // 把相机抬到安全高度，避免后续插值穿过地面
       if (camera.position.length() < IMG_EARTH_R * 1.05) {
         imgApplyPose(imgHoldPose(imager.landmark || IMG_LANDMARKS[0]), 50);
@@ -1248,7 +1248,8 @@
       const z = THREE.MathUtils.lerp(d.zStart, d.zEnd, rising ? 1 - e : e);
       const fov = THREE.MathUtils.lerp(d.fov0, d.fov1, rising ? 1 - e : e);
       if (typeof imgmapSetView === 'function') {
-        const lon = rising ? THREE.MathUtils.lerp(d.fromLon, lm.lon, e) : lm.lon;
+        const deltaLon = rising ? THREE.MathUtils.euclideanModulo(lm.lon - d.fromLon + 180, 360) - 180 : 0;
+        const lon = rising ? d.fromLon + deltaLon * e : lm.lon;
         const lat = rising ? THREE.MathUtils.lerp(d.fromLat, lm.lat, e) : lm.lat;
         imgmapSetView(lon, lat, z);
       }
@@ -1304,7 +1305,7 @@
     }
 
     function imgFinishRise(lm) {
-      imgmapClose(false);
+      imgmapClose();
       imager.preset = 'global';
       imager.landmark = null;
       imager.lockSpin = false;
@@ -1446,6 +1447,15 @@
     function bindImagerUI() {
       const rail = document.getElementById('img-rail');
       if (!rail) return;
+      const header = document.getElementById('observatory-header');
+      const hud = document.getElementById('imager-hud');
+      const positionControls = () => {
+        const top = Math.max(62, Math.ceil(header.getBoundingClientRect().bottom) + 8);
+        hud.style.setProperty('--imager-controls-top', top + 'px');
+      };
+      positionControls();
+      new ResizeObserver(positionControls).observe(header);
+      window.addEventListener('resize', positionControls);
       rail.innerHTML = IMG_PLANETS.map((p) => `
         <button type="button" class="img-rail-item" data-body="${p.id}" role="option" aria-selected="false">
           <span class="img-rail-dot" style="background:${p.color};color:${p.color}"></span>
@@ -1952,7 +1962,7 @@
         dive: (id) => imgDiveTo(IMG_LANDMARKS.find((l) => l.id === id) || IMG_LANDMARKS[0]),
         leave: () => imgReturnFromDetail(),
         hudOverlaps: () => {
-          const els = [...document.querySelectorAll('#imager-hud .img-card')].filter((e) => {
+          const els = [...document.querySelectorAll('#imager-hud .img-card, #observatory-header .brand-lockup, #observatory-header .header-tools')].filter((e) => {
             const cs = getComputedStyle(e);
             if (cs.display === 'none' || cs.visibility === 'hidden') return false;
             return !e.classList.contains('img-pop') || e.classList.contains('on');

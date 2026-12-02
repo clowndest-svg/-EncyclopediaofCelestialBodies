@@ -3270,14 +3270,28 @@
       document.getElementById('btn-restore-hud').classList.toggle('hidden', !hidden);
     }
 
+    let screenshotPort;
+    if (location.origin === 'https://cosmic.app') {
+      window.addEventListener('message', (event) => {
+        if (event.source || event.data !== 'cosmic:screenshot-channel' || !event.ports[0]) return;
+        screenshotPort?.close();
+        screenshotPort = event.ports[0];
+      });
+    }
+
     function takeScreenshot() {
-      composer.render();
-      const url = renderer.domElement.toDataURL('image/png');
+      const surface = document.body.classList.contains('img-detail') && document.getElementById('imgmap-canvas');
+      if (!surface) composer.render();
+      const url = (surface || renderer.domElement).toDataURL('image/png');
+      if (screenshotPort) {
+        screenshotPort.postMessage(url);
+        return;
+      }
       const a = document.createElement('a');
       a.href = url;
       a.download = `cosmic-atlas-${state.currentScale}-${Date.now()}.png`;
       a.click();
-      showToast('高清宇宙截图已保存为 PNG');
+      showToast('已生成 PNG 截图');
     }
 
     // =========================================================================

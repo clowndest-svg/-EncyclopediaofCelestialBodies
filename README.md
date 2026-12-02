@@ -182,13 +182,16 @@ REDIS_URL=redis://127.0.0.1:6379
 - [下载页](https://scientificexploration.art/cosmic/)
 - [Windows 64 位便携 EXE](https://scientificexploration.art/cosmic/download/cosmic-atlas-windows-x64.exe)
 - [Android APK](https://scientificexploration.art/cosmic/download/cosmic-atlas-android.apk)
-- [3.2.1 安装包 SHA-256 校验清单](deploy/SHA256SUMS-3.2.1.txt)
+- [3.2.2 安装包 SHA-256 校验清单](deploy/SHA256SUMS-3.2.2.txt)
+- [3.2.1 安装包 SHA-256 校验清单](deploy/SHA256SUMS-3.2.1.txt)（历史版本）
 - [3.2.0 安装包 SHA-256 校验清单](deploy/SHA256SUMS-3.2.0.txt)（历史版本）
 - [2.1.1 安装包 SHA-256 校验清单](deploy/SHA256SUMS-2.1.1.txt)（历史版本）
 
 从主界面的「账号」打开注册或登录。关闭应用后需要重新登录。游客可离线游玩并保留本机存档，旧游客数据不会自动转入账号。收藏、探索记录和成就在登录时读取，并在重新打开相关页面时刷新。账号保存需要联网，未确认的沙盘保存可用同一个编号重试。云端每账号保留最多 40 份存档。
 
 3.2.1 重做了影像台的 HUD 排版（左栏自动堆叠，不再重叠）和地表观察方式：在「视角」中选择 100+ 地标之一，镜头自动飞到上空、悬停约 1 秒，再一镜到底推近到地表，中途无需任何点击；大陆尺度用 NASA Blue Marble 地形晕渲 + 海底地貌（含轨道薄雾），街道级用 Esri 影像并做电影级调色，可继续缩放到房屋与树木；返回时沿原路拉起。影像瓦片只驻留浏览器内存，不写本地磁盘。
+
+3.2.2 修复网页版入口的相对资源加载、地表影像离线降级、跨日期变更线的瓦片拼接和退出时的请求清理。地表模式支持把当前画面保存为 PNG，Android 系统返回键可从地表回到地球。
 
 2.1.1 修复了 Windows 游客收藏落盘后却提示失败的问题，可识别 2.1.0 已经写入应用数据目录的收藏。更早版本按随机本地端口存储的浏览器收藏不会跨端口自动合并。账号会话过期时，会在本次运行期间为原账号保留沙盘草稿；退出应用不会保存这份内存草稿。发布后可用 `python -I deploy/verify-downloads.py` 实际完整下载两份安装包并与本地 SHA-256 对照，同时检查断点续传。
 

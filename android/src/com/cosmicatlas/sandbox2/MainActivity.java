@@ -7,19 +7,25 @@ import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
+import android.webkit.WebMessage;
+import android.webkit.WebMessagePort;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +33,11 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private WebView webView;
     private static final String BASE_URL = "https://cosmic.app/";
+    private static final String APP_URL = BASE_URL + "cosmic_atlas_3_0.html";
+    private static final String PNG_DATA_URL = "data:image/png;base64,";
+    private static final int SAVE_SCREENSHOT = 1;
+    private String pendingScreenshot;
+    private WebMessagePort screenshotPort;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,6 +69,22 @@ public class MainActivity extends Activity {
 
         final AssetManager assets = getAssets();
         webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (!APP_URL.equals(url)) return;
+                if (screenshotPort != null) screenshotPort.close();
+                WebMessagePort[] ports = view.createWebMessageChannel();
+                screenshotPort = ports[0];
+                screenshotPort.setWebMessageCallback(new WebMessagePort.WebMessageCallback() {
+                    @Override
+                    public void onMessage(WebMessagePort port, WebMessage message) {
+                        offerScreenshot(message.getData());
+                    }
+                });
+                view.postWebMessage(new WebMessage("cosmic:screenshot-channel", new WebMessagePort[]{ports[1]}),
+                    Uri.parse(BASE_URL));
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -111,9 +138,41 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-
         setContentView(webView);
-        webView.loadUrl(BASE_URL + "cosmic_atlas_3_0.html");
+        webView.loadUrl(APP_URL);
+    }
+
+    private void offerScreenshot(String url) {
+        if (pendingScreenshot != null || webView == null || !APP_URL.equals(webView.getUrl()) ||
+                url == null || !url.startsWith(PNG_DATA_URL + "iVBORw0KGgo") || url.length() > 24_000_000) return;
+        pendingScreenshot = url.substring(PNG_DATA_URL.length());
+        Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        save.addCategory(Intent.CATEGORY_OPENABLE);
+        save.setType("image/png");
+        save.putExtra(Intent.EXTRA_TITLE, "cosmic-atlas-" + System.currentTimeMillis() + ".png");
+        try {
+            startActivityForResult(save, SAVE_SCREENSHOT);
+        } catch (ActivityNotFoundException ignored) {
+            pendingScreenshot = null;
+            Toast.makeText(this, "无法打开截图保存位置", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != SAVE_SCREENSHOT) return;
+        String screenshot = pendingScreenshot;
+        pendingScreenshot = null;
+        Uri destination = data == null ? null : data.getData();
+        if (resultCode != RESULT_OK || destination == null || screenshot == null) return;
+        try (OutputStream output = getContentResolver().openOutputStream(destination)) {
+            if (output == null) throw new IOException("Unavailable destination");
+            output.write(Base64.decode(screenshot, Base64.DEFAULT));
+            Toast.makeText(this, "PNG 截图已保存", Toast.LENGTH_SHORT).show();
+        } catch (IOException | IllegalArgumentException | SecurityException ignored) {
+            Toast.makeText(this, "PNG 截图保存失败", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private String guessMime(String path) {
@@ -147,6 +206,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (screenshotPort != null) screenshotPort.close();
         if (webView != null) {
             setContentView(new View(this));
             webView.destroy();
@@ -162,6 +222,7 @@ public class MainActivity extends Activity {
                 "(function(){var ad=document.getElementById('cosmic-account-dialog');if(ad&&ad.open){ad.close();return '1';}var qb=document.getElementById('book-quiz-modal');if(qb&&!qb.hidden){qb.hidden=true;return '1';}" +
                 "var cb=document.getElementById('cosmic-book');if(cb&&cb.open){document.getElementById('book-close')?.click();return '1';}" +
                 "var sb=document.getElementById('sandbox-modal');if(sb&&sb.open){document.getElementById('sb-close')?.click();return '1';}" +
+                "var back=document.querySelector('body.img-detail [data-img-act=back]');if(back){back.click();return '1';}" +
                 "return '0';})()",
                 value -> {
                     if (!"\"1\"".equals(value)) {

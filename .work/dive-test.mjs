@@ -59,6 +59,7 @@ const waitState = (page, expr, timeout = 40000) =>
   await waitState(page, 'i.detail === true', 40000);
   const s2 = await snap(page);
   check('到达地表：级别与透明度正确', s2.detail && s2.map.opacity === 1 && s2.map.zoom >= 15.6, s2.map);
+  await page.waitForFunction(() => document.getElementById('img-scene-title').textContent.includes('故宫'));
   check('到达后标题为地标名', (await page.locator('#img-scene-title').innerText()).includes('故宫'));
   check('漫游：返回/标注按钮可见，太阳行与导轨隐藏',
     await page.locator('[data-img-act="back"]').isVisible() && await page.locator('[data-img-act="labels"]').isVisible()
@@ -92,7 +93,7 @@ const waitState = (page, expr, timeout = 40000) =>
   check('标注开关可切换', !(await page.locator('[data-img-act="labels"]').getAttribute('class')).includes('on'));
   await page.locator('[data-img-act="labels"]').click();
 
-  await page.evaluate(() => window.__imager.leave());
+  await page.locator('[data-img-act="back"]').click();
   await waitState(page, "i.descent === 'rise'", 10000);
   const sr = await snap(page);
   check('返回：进入上升阶段', sr.descent === 'rise' && sr.detail === false, sr.descent);
@@ -102,6 +103,10 @@ const waitState = (page, expr, timeout = 40000) =>
   await waitState(page, "i.descent === null && i.preset === 'global' && !i.detail", 30000);
   const se = await snap(page);
   check('返回：回到全球 3D 机位', !se.map.open && se.detail === false && se.preset === 'global');
+  check('返回后清空瓦片与在途请求', await page.evaluate(() => {
+    const map = window.__imager.map();
+    return !map.cache.size && !map.pending.size && !map.raf && !map.requests;
+  }));
   await shot(page, '06-return-global');
 
   await page.keyboard.press('6');

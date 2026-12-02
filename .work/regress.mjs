@@ -1,7 +1,8 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 
-const OUT = '.work/regress';
+const OUT = process.env.OUT || '.work/regress';
+const URL = process.env.URL || 'http://127.0.0.1:8099/?test=1';
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];
 const errors = [];
@@ -20,7 +21,7 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text().slice(0, 240)); });
 
-await page.goto('http://127.0.0.1:8099/?test=1', { waitUntil: 'load', timeout: 180000 });
+await page.goto(URL, { waitUntil: 'load', timeout: 180000 });
 await page.waitForFunction(() => window.__atlas, { timeout: 180000 });
 await page.waitForTimeout(2500);
 
@@ -134,7 +135,7 @@ await page.screenshot({ path: `${OUT}/back-to-L1.png` });
 const mob = await browser.newContext({ viewport: { width: 414, height: 896 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const mp = await mob.newPage();
 mp.on('pageerror', (e) => errors.push('MOBILE PAGEERROR: ' + e.message));
-await mp.goto('http://127.0.0.1:8099/?test=1', { waitUntil: 'load', timeout: 180000 });
+await mp.goto(URL, { waitUntil: 'load', timeout: 180000 });
 await mp.waitForFunction(() => window.__atlas, { timeout: 180000 });
 await mp.waitForTimeout(2500);
 await mp.locator('.scale-btn[data-scale="L0I"]').click();
@@ -149,4 +150,4 @@ await mob.close();
 const failed = results.filter((r) => !r.pass);
 console.log(JSON.stringify({ total: results.length, failed: failed.length, failures: failed, errors: [...new Set(errors)].slice(0, 12) }, null, 2));
 await browser.close();
-process.exit(failed.length ? 1 : 0);
+process.exit(failed.length || errors.length ? 1 : 0);

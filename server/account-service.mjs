@@ -122,7 +122,10 @@ export function createAccountService({
     };
     const appHtml = join(appDir, 'cosmic_atlas_3_0.html');
     const serveHtml = async (_req, reply) => sendFile(reply, appHtml, 'text/html; charset=utf-8', 'no-cache');
-    app.get('/cosmic/app', serveHtml);
+    app.get('/cosmic/app', (req, reply) => {
+      const queryIndex = req.url.indexOf('?');
+      return reply.redirect('/cosmic/app/' + (queryIndex < 0 ? '' : req.url.slice(queryIndex)), 308);
+    });
     app.get('/cosmic/app/', serveHtml);
     app.get('/cosmic/app/encyclopedia-catalog.js', async (_req, reply) =>
       sendFile(reply, join(appDir, 'encyclopedia-catalog.js'), 'application/javascript; charset=utf-8', 'public, max-age=3600'));

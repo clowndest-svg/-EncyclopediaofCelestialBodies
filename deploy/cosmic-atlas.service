@@ -14,6 +14,7 @@ Environment=COSMIC_ACCOUNT_HOST=172.17.0.1
 Environment=COSMIC_ACCOUNT_PORT=19091
 Environment=COSMIC_PROXY_NETWORK=172.17.0.0/16
 Environment=COSMIC_DOWNLOAD_DIR=/opt/cosmic-atlas/current/public
+Environment=COSMIC_APP_DIR=/opt/cosmic-atlas/current/app
 ExecStart=/opt/cosmic-atlas/runtime/node_modules/node-linux-x64/bin/node /opt/cosmic-atlas/current/server/account-service.mjs
 Restart=on-failure
 RestartSec=2

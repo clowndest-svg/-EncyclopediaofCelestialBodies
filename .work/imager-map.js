@@ -59,7 +59,8 @@
         showLabels: true,
         cache: new Map(),
         pending: new Set(),
-        failCount: 0,
+        failed: new Map(),
+        requests: null,
         raf: 0,
         pointers: new Map(),
         pinchDist: 0,
@@ -141,17 +142,12 @@
         if (ev.key === 'ArrowUp') { imgmapPanPixels(0, step); ev.preventDefault(); }
         if (ev.key === 'ArrowDown') { imgmapPanPixels(0, -step); ev.preventDefault(); }
       });
-      window.addEventListener('resize', () => { if (imgmap && imgmap.open) imgmapSchedule(); });
-    }
-
-    function imgmapStatus(text, bad, ms) {
-      if (!imgmap) return;
-      const el = imgmap.$('imgmap-status');
-      el.textContent = text;
-      el.classList.toggle('imgmap-status-bad', !!bad);
-      el.classList.add('on');
-      clearTimeout(imgmap.statusTimer);
-      imgmap.statusTimer = setTimeout(() => el.classList.remove('on'), ms || (bad ? 4200 : 1600));
+      window.addEventListener('resize', imgmapSchedule);
+      window.addEventListener('online', () => {
+        imgmap.failed.clear();
+        imgmapSchedule();
+      });
+      window.addEventListener('offline', imgmapSchedule);
     }
 
     function imgmapUrl(layer, z, x, y) {
@@ -160,17 +156,14 @@
       return IMG_MAP_IMAGERY(z, x, y);
     }
 
-    function imgmapFetchTile(layer, z, x, y, done) {
-      if (!imgmap) return;
+    function imgmapFetchTile(layer, z, x, y) {
       const key = imgmapTileKey(layer, z, x, y);
-      const hit = imgmap.cache.get(key);
-      if (hit) { done(hit); return; }
-      if (imgmap.pending.has(key)) return;
-      // 过期视图的瓦片不再请求，避免俯冲时堆积
-      if (imgmap.pending.size > 48) return;
+      if (!navigator.onLine || imgmap.cache.has(key) || imgmap.pending.has(key) ||
+          imgmap.failed.get(key) > Date.now() || imgmap.pending.size >= 48) return;
+      const { signal } = imgmap.requests;
       imgmap.pending.add(key);
       // cache:'no-store' 阻止浏览器写入磁盘缓存；Blob URL 仅存在于内存
-      fetch(imgmapUrl(layer, z, x, y), { cache: 'no-store', mode: 'cors' })
+      fetch(imgmapUrl(layer, z, x, y), { cache: 'no-store', mode: 'cors', signal })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
         .then((blob) => new Promise((resolve, reject) => {
           const im = new Image();
@@ -180,21 +173,24 @@
           im.src = obj;
         }))
         .then((im) => {
-          imgmap.pending.delete(key);
+          if (signal.aborted) return;
+          imgmap.failed.delete(key);
           imgmap.cache.set(key, im);
           while (imgmap.cache.size > 320) {
             const oldest = imgmap.cache.keys().next().value;
             imgmap.cache.delete(oldest);
           }
-          done(im);
         })
         .catch(() => {
+          if (signal.aborted) return;
+          imgmap.failed.delete(key);
+          imgmap.failed.set(key, Date.now() + 10000);
+          if (imgmap.failed.size > 320) imgmap.failed.delete(imgmap.failed.keys().next().value);
+        })
+        .finally(() => {
+          if (signal.aborted) return;
           imgmap.pending.delete(key);
-          imgmap.failCount++;
-          if (layer !== 'l' && imgmap.failCount % 6 === 1 && !imgmap.busy) {
-            imgmapStatus('部分影像离线 · 显示已加载内容', true);
-          }
-          done(null);
+          imgmapSchedule();
         });
     }
 
@@ -250,6 +246,8 @@
     function imgmapBegin(place, zoom) {
       if (!imgmap) initImagerMap();
       if (!imgmap) return;
+      if (imgmap.open) imgmapClose();
+      imgmap.requests = new AbortController();
       imgmap.open = true;
       imgmap.busy = true;
       imgmap.place = place;
@@ -259,7 +257,7 @@
       imgmap.host.classList.add('on');
       imgmap.host.setAttribute('aria-hidden', 'false');
       imgmapFade(0, 0);
-      setTimeout(() => imgmapSchedule(), 30);
+      imgmapSchedule();
     }
 
     // opacity：影像层不透明度；push：0→1 由轻微放大过渡到原尺寸
@@ -281,20 +279,24 @@
       imgmap.busy = !on;
     }
 
-    function imgmapClose(immediate) {
-      if (!imgmap) return;
+    function imgmapClose() {
+      if (!imgmap || !imgmap.open) return;
       imgmap.open = false;
       imgmap.busy = false;
       imgmap.host.classList.remove('on', 'imgmap-dragging');
       imgmap.host.setAttribute('aria-hidden', 'true');
       imgmap.pointers.clear();
-      const drop = () => {
-        // 释放瓦片内存，不落盘
-        imgmap.cache.clear();
-        imgmap.pending.clear();
-        imgmap.raf = 0;
-      };
-      if (immediate) drop(); else setTimeout(drop, 600);
+      imgmap.pinchDist = 0;
+      imgmap.dragging = false;
+      imgmap.requests.abort();
+      imgmap.requests = null;
+      imgmap.cache.clear();
+      imgmap.pending.clear();
+      imgmap.failed.clear();
+      cancelAnimationFrame(imgmap.raf);
+      imgmap.raf = 0;
+      clearTimeout(imgmap.statusTimer);
+      imgmap.$('imgmap-status').classList.remove('on');
     }
 
     function imgmapSchedule() {
@@ -351,7 +353,7 @@
         return null;
       };
 
-      let missing = 0, total = 0;
+      let missing = 0, total = 0, unavailable = false;
       const drawLayer = (layer, alpha, filter, track) => {
         g.globalAlpha = alpha;
         g.filter = filter || 'none';
@@ -359,20 +361,23 @@
           if (ty < 0 || ty >= n) continue;
           for (let tx = x0; tx <= x1; tx++) {
             const wx = ((tx % n) + n) % n;
-            if (track) total++;
+            if (track) {
+              total++;
+              if (imgmap.failed.get(imgmapTileKey(layer, z, wx, ty)) > Date.now()) unavailable = true;
+            }
             const src = findTile(layer, wx, ty);
             if (src) {
               const div = Math.pow(2, src.up);
-              const bx = Math.floor(wx / div) * div;
-              const by = Math.floor(ty / div) * div;
-              const sx = (bx - cx) * tilePx + w / 2;
-              const sy = (by - cy) * tilePx + h / 2;
-              g.drawImage(src.im, sx, sy, Math.ceil(tilePx * div) + 1, Math.ceil(tilePx * div) + 1);
+              const sx = (tx - cx) * tilePx + w / 2;
+              const sy = (ty - cy) * tilePx + h / 2;
+              const sw = src.im.naturalWidth / div, sh = src.im.naturalHeight / div;
+              g.drawImage(src.im, (wx % div) * sw, (ty % div) * sh, sw, sh,
+                sx, sy, Math.ceil(tilePx) + 1, Math.ceil(tilePx) + 1);
               if (track && src.up > 0) missing++;
             } else if (track) {
               missing++;
             }
-            if (layer !== 'i' || esri > 0.02) imgmapFetchTile(layer, z, wx, ty, imgmapSchedule);
+            if (layer !== 'i' || esri > 0.02) imgmapFetchTile(layer, z, wx, ty);
           }
         }
         g.globalAlpha = 1;
@@ -398,11 +403,14 @@
 
       if (missing > 0 && !imgmap.busy) {
         const st = imgmap.$('imgmap-status');
-        st.textContent = `影像加载中 ${Math.max(0, total - missing)}/${total}`;
+        const offline = !navigator.onLine || unavailable;
+        st.textContent = offline
+          ? '部分影像暂不可用 · 显示已加载内容'
+          : `影像加载中 ${total - missing}/${total}`;
         st.classList.add('on');
-        st.classList.remove('imgmap-status-bad');
+        st.classList.toggle('imgmap-status-bad', offline);
         clearTimeout(imgmap.statusTimer);
-        imgmap.statusTimer = setTimeout(() => st.classList.remove('on'), 1600);
+        if (!offline) imgmap.statusTimer = setTimeout(() => st.classList.remove('on'), 1600);
       } else if (!missing) {
         imgmap.$('imgmap-status').classList.remove('on');
       }

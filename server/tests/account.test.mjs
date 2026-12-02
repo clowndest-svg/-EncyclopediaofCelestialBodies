@@ -22,6 +22,28 @@ const call = (method, path, token, payload, headers = {}) => app.inject({
   headers: token ? { ...headers, authorization: 'Bearer ' + token } : headers,
 });
 const password = '独立测试密码-only';
+
+test('public web app redirects to a directory URL and serves only bundle assets', async () => {
+  await writeFile(join(dir, 'cosmic_atlas_3_0.html'), '<!doctype html><title>Cosmic Atlas</title>');
+  await writeFile(join(dir, 'encyclopedia-catalog.js'), 'window.catalog = [];');
+  await mkdir(join(dir, 'models'));
+  await writeFile(join(dir, 'models', 'earth.glb'), 'glTF');
+  const web = createAccountService({ dataDir: dir, appDir: dir });
+  try {
+    const redirect = await web.inject('/cosmic/app?test=1');
+    assert.equal(redirect.statusCode, 308);
+    assert.equal(redirect.headers.location, '/cosmic/app/?test=1');
+    assert.match((await web.inject(redirect.headers.location)).body, /Cosmic Atlas/);
+    assert.match((await web.inject('/cosmic/app/encyclopedia-catalog.js')).body, /window.catalog/);
+    const model = await web.inject('/cosmic/app/models/earth.glb');
+    assert.equal(model.statusCode, 200);
+    assert.equal(model.headers['content-type'], 'model/gltf-binary');
+    assert.equal((await web.inject('/cosmic/app/models/earth.json')).statusCode, 404);
+    assert.equal((await web.inject('/cosmic/app/models/absent.glb')).statusCode, 404);
+  } finally {
+    await web.close();
+  }
+});
 const register = async (username) => {
   const result = await call('POST', '/register', null, { username, password });
   assert.equal(result.statusCode, 200, result.body);

@@ -26,4 +26,4 @@
 
 - `dive-test.mjs` **28/28**：排版零重叠（桌面/移动端、弹层打开、全球、漫游）、悬停预加载、自动推进、无需点击到达、缩放平移、标注、返回、数字键/Esc、控制台 0 error。
 - `regress.mjs` **40/40**，`expand-test.mjs` **19/19**，`npm test` **50/50**。
-- 双端产物沿用原签名（指纹 `0421F601…95D0`），APK 可覆盖安装；Android versionCode 6 / versionName 3.2.1，桌面版 3.2.1。
+- Android APK 沿用原签名（指纹 `0421F601…95D0`），支持覆盖安装，versionCode 6 / versionName 3.2.1。Windows 3.2.1 便携 EXE 未进行 Authenticode 签名。

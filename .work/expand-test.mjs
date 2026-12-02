@@ -59,6 +59,36 @@ await page.screenshot({ path: `${OUT}/03-landmark.png`, timeout: 120000 });
 // 4. 地表漫游：缩放到建筑级、平移、标注、返回
 const m0 = await page.evaluate(() => window.__atlas.snapshot().imager.map);
 check('到达即进入高缩放级别 z≥15', m0.zoom >= 15.6, m0.zoom);
+await page.waitForFunction(() => {
+  const map = window.__imager.map();
+  return map.ctx.getImageData(map.canvas.width / 2, map.canvas.height / 2, 1, 1).data[3] === 255;
+}, { timeout: 45000 });
+check('Esri 地表影像已绘制', true);
+const screenshotReady = page.waitForEvent('download');
+await page.locator('[data-img-act="shot"]').click();
+const screenshot = await screenshotReady;
+const png = fs.readFileSync(await screenshot.path());
+check('地表截图可下载为 PNG', png.toString('hex', 0, 8) === '89504e470d0a1a0a' &&
+  png.readUInt32BE(16) === 1440 && png.readUInt32BE(20) === 900);
+await page.waitForFunction(() => {
+  const map = window.__imager.map();
+  return map.pending.size === 0 && map.raf === 0;
+}, { timeout: 45000 });
+let offlineTileRequests = 0;
+const countTiles = request => {
+  if (/arcgisonline\.com|gibs\.earthdata\.nasa\.gov/.test(request.url())) offlineTileRequests++;
+};
+page.on('request', countTiles);
+await ctx.setOffline(true);
+await page.mouse.move(720, 450);
+await page.mouse.wheel(0, -400);
+await page.waitForFunction(() => document.getElementById('imgmap-status').textContent.includes('暂不可用'));
+check('离线缩放保留已加载影像且不请求瓦片', offlineTileRequests === 0 && await page.evaluate(() => {
+  const map = window.__imager.map();
+  return map.ctx.getImageData(map.canvas.width / 2, map.canvas.height / 2, 1, 1).data[3] === 255;
+}));
+page.off('request', countTiles);
+await ctx.setOffline(false);
 const scale0 = await page.locator('#img-pitch').innerText().catch(() => '');
 await page.screenshot({ path: `${OUT}/04-satellite.png`, timeout: 120000 });
 
@@ -124,4 +154,4 @@ await page.screenshot({ path: `${OUT}/06-final.png`, timeout: 120000 });
 const failed = results.filter((r) => !r.pass);
 console.log(JSON.stringify({ total: results.length, failed: failed.length, failures: failed, errors: [...new Set(errors)].slice(0, 10) }, null, 1));
 await browser.close();
-process.exit(failed.length ? 1 : 0);
+process.exit(failed.length || errors.length ? 1 : 0);
