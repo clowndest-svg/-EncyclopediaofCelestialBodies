@@ -30,3 +30,6 @@ android/cosmic-release.jks
 .agents/handoff/
 release-qa/
 .work/server.log
+.work/dive-test/
+.work/expand-test/
+.work/gibs.xml
