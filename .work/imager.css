@@ -1,6 +1,7 @@
 /* =========================================================================
    深空影像台 L0-I · DEEP SPACE IMAGER
-   复刻参考影像观测台：左上任务卡 / 右上遥测 / 右侧星球导轨 / 左下数据来源
+   左栏：任务卡（标题 / UTC / 操作 / 太阳时刻）+ 弹层自动堆叠
+   右侧：遥测 · 天体导轨 · 诊断
    ========================================================================= */
 
 body.img-mode #left-panel,
@@ -34,29 +35,41 @@ body.img-mode #scene-subtitle { display: none !important; }
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
 }
 
-/* ---------- 左上任务卡 ---------- */
-.img-title-card {
+/* ---------- 左栏：自动堆叠，永不重叠 ---------- */
+.img-left-col {
   position: absolute;
   left: 12px;
   top: 62px;
-  min-width: 176px;
-  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(336px, calc(100vw - 24px));
+  max-height: calc(100vh - 180px);
+}
+.img-left-col > .img-card { position: relative; }
+
+/* ---------- 任务卡 ---------- */
+.img-title-card {
+  width: 100%;
+  padding: 10px 12px 11px;
 }
 .img-title-row { display: flex; align-items: baseline; gap: 8px; }
 .img-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: .06em;
   color: #eaf4ff;
   text-shadow: 0 0 18px rgba(125, 211, 252, .35);
   transition: opacity .3s ease;
+  line-height: 1.25;
 }
 .img-title::after {
   content: "";
   display: inline-block;
   width: 5px;
   height: 5px;
-  margin-left: 7px;
+  margin-left: 8px;
   border-radius: 50%;
   background: #7dd3fc;
   box-shadow: 0 0 8px #7dd3fc;
@@ -65,7 +78,7 @@ body.img-mode #scene-subtitle { display: none !important; }
 }
 @keyframes imgPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 .img-clock {
-  margin-top: 1px;
+  margin-top: 3px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 10px;
   letter-spacing: .04em;
@@ -74,25 +87,58 @@ body.img-mode #scene-subtitle { display: none !important; }
 .img-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
-  margin-top: 7px;
+  margin-top: 9px;
 }
 .img-chip {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #9fb6d4;
-  font-size: 11px;
+  color: #b7c9e0;
+  font-size: 11.5px;
   line-height: 1;
-  padding: 4px 5px;
-  border-radius: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
   cursor: pointer;
-  transition: color .18s ease, background .18s ease;
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
   white-space: nowrap;
 }
 .img-chip:hover { color: #eaf4ff; background: rgba(125, 211, 252, .13); }
 .img-chip.on { color: #7dd3fc; background: rgba(125, 211, 252, .16); }
 .img-chip-sep { color: #3d4d63; font-size: 10px; align-self: center; }
+
+.img-chip-back,
+.img-chip-detail { display: none; }
+.img-chip-back {
+  color: #eaf4ff;
+  border: 1px solid rgba(125, 211, 252, .42);
+  background: rgba(125, 211, 252, .14);
+}
+.img-chip-back:hover { background: rgba(125, 211, 252, .26); }
+.img-chip-detail { border: 1px solid rgba(148, 163, 184, .22); }
+body.img-detail .img-chip-back { display: inline-block; }
+body.img-detail .img-chip-detail { display: inline-block; }
+body.img-detail .img-chip-orbit { display: none; }
+body.img-detail .img-sun-row { display: none; }
+
+.img-sun-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(148, 163, 184, .14);
+}
+.img-sun-label {
+  font-size: 10.5px;
+  color: #9fb6d4;
+  font-family: ui-monospace, Menlo, monospace;
+  white-space: nowrap;
+}
+.img-sun-label b { color: #f3cfa2; font-weight: 600; }
+.img-sun-row input[type="range"] { width: 104px; }
+.img-sun-row .img-chip { font-size: 10.5px; padding: 5px 7px; }
 
 /* ---------- 右上遥测 ---------- */
 .img-telemetry {
@@ -102,12 +148,13 @@ body.img-mode #scene-subtitle { display: none !important; }
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 5px 10px;
+  padding: 6px 11px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 11px;
   color: #9fb6d4;
   letter-spacing: .02em;
 }
+.img-telemetry em { font-style: normal; }
 .img-telemetry b {
   color: #eaf4ff;
   font-weight: 600;
@@ -155,6 +202,7 @@ body.img-mode #scene-subtitle { display: none !important; }
   box-shadow: 0 0 6px currentColor;
 }
 .img-rail-item.active .img-rail-dot { animation: imgPulse 2.6s ease-in-out infinite; }
+body.img-detail .img-rail { display: none; }
 
 /* ---------- 左下数据来源 ---------- */
 .img-credit {
@@ -164,12 +212,12 @@ body.img-mode #scene-subtitle { display: none !important; }
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   font-size: 10px;
   color: #8fa6c4;
   letter-spacing: .02em;
   cursor: pointer;
-  max-width: min(72vw, 720px);
+  max-width: min(72vw, 760px);
 }
 .img-credit .img-credit-body {
   overflow: hidden;
@@ -184,7 +232,6 @@ body.img-mode #scene-subtitle { display: none !important; }
 
 /* ---------- 弹出面板 ---------- */
 .img-pop {
-  position: absolute;
   min-width: 176px;
   padding: 8px;
   display: none;
@@ -192,9 +239,9 @@ body.img-mode #scene-subtitle { display: none !important; }
   gap: 3px;
 }
 .img-pop.on { display: flex; }
-#img-view-pop { left: 12px; top: 168px; }
-#img-layer-pop { left: 12px; top: 168px; }
-#img-diag-pop { right: 12px; top: 310px; min-width: 210px; }
+#img-view-pop,
+#img-layer-pop { width: 100%; max-height: min(62vh, 600px); overflow-y: auto; }
+#img-diag-pop { position: absolute; right: 12px; top: 128px; min-width: 210px; }
 .img-pop-head {
   font-size: 10px;
   letter-spacing: .12em;
@@ -235,264 +282,7 @@ body.img-mode #scene-subtitle { display: none !important; }
 }
 .img-diag-row b { color: #dceaf8; font-weight: 600; }
 
-/* ---------- 电影字幕 ---------- */
-.img-caption {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(28px, 6vw, 74px);
-  font-weight: 800;
-  letter-spacing: .3em;
-  text-indent: .3em;
-  color: #f2f8ff;
-  text-shadow: 0 0 40px rgba(125, 211, 252, .55), 0 6px 30px rgba(0, 0, 0, .8);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .9s ease, letter-spacing 2.4s ease;
-  white-space: nowrap;
-}
-.img-caption.on { opacity: .96; letter-spacing: .42em; }
-
-/* ---------- 移动端 ---------- */
-body[data-layout="mobile"] .img-title-card { top: 62px; left: 8px; min-width: 0; padding: 6px 8px; }
-body[data-layout="mobile"] .img-title { font-size: 13px; }
-body[data-layout="mobile"] .img-actions { gap: 2px; }
-body[data-layout="mobile"] .img-chip { font-size: 10.5px; padding: 4px 4px; }
-body[data-layout="mobile"] .img-telemetry { top: auto; bottom: 128px; right: 8px; font-size: 10px; padding: 4px 8px; }
-body[data-layout="mobile"] .img-rail {
-  top: auto;
-  bottom: 76px;
-  right: 8px;
-  left: 8px;
-  flex-direction: row;
-  overflow-x: auto;
-  justify-content: flex-start;
-  padding: 4px;
-  scrollbar-width: none;
-}
-body[data-layout="mobile"] .img-rail::-webkit-scrollbar { display: none; }
-body[data-layout="mobile"] .img-rail-item { font-size: 10.5px; padding: 3px 7px; }
-body[data-layout="mobile"] .img-credit { bottom: 168px; left: 8px; max-width: 60vw; font-size: 9px; }
-body[data-layout="mobile"] #img-view-pop,
-body[data-layout="mobile"] #img-layer-pop { left: 8px; top: 132px; }
-body[data-layout="mobile"] #img-diag-pop { right: 8px; top: 132px; }
-
-@media (max-height: 640px) {
-  .img-rail { max-height: 52vh; overflow-y: auto; }
-}
-
-/* =========================================================================
-   卫星详查覆盖层（GPS 级瓦片浏览）
-   ========================================================================= */
-.imgmap-root {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: none;
-  background: #0a1220;
-  font-family: inherit;
-  opacity: 0;
-  transition: opacity .35s ease;
-}
-.imgmap-root.on { display: block; opacity: 1; }
-#imgmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.imgmap-root.imgmap-dragging #imgmap-canvas { cursor: grabbing; }
-.imgmap-root::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 120px rgba(0, 0, 0, .38);
-}
-.imgmap-top {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  pointer-events: none;
-}
-.imgmap-top > * { pointer-events: auto; }
-.imgmap-btn {
-  appearance: none;
-  border: 1px solid rgba(182, 214, 248, .22);
-  background: linear-gradient(168deg, rgba(12, 22, 40, .90), rgba(5, 10, 20, .94));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: #dceaf8;
-  border-radius: 10px;
-  padding: 7px 12px;
-  font-size: 12px;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .42);
-  transition: color .16s ease, border-color .16s ease, background .16s ease;
-  white-space: nowrap;
-}
-.imgmap-btn:hover { color: #fff; border-color: rgba(125, 211, 252, .55); }
-.imgmap-btn.on { color: #7dd3fc; border-color: rgba(125, 211, 252, .48); }
-.imgmap-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(182, 214, 248, .18);
-  background: linear-gradient(168deg, rgba(12, 22, 40, .86), rgba(5, 10, 20, .92));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.imgmap-heading b { font-size: 14px; color: #f2f8ff; letter-spacing: .04em; }
-.imgmap-heading span { font-size: 10px; color: #93a9c4; font-family: ui-monospace, Menlo, monospace; }
-.imgmap-tools { margin-left: auto; display: flex; gap: 6px; }
-.imgmap-zoom {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(182, 214, 248, .24);
-  background: rgba(8, 16, 30, .88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.imgmap-zoom button {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #e6f1ff;
-  width: 38px;
-  height: 38px;
-  font-size: 19px;
-  cursor: pointer;
-}
-.imgmap-zoom button:hover { background: rgba(125, 211, 252, .18); }
-.imgmap-zoom span {
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  color: #8fb6dd;
-  padding: 4px 0;
-  border-top: 1px solid rgba(148, 163, 184, .18);
-  border-bottom: 1px solid rgba(148, 163, 184, .18);
-  width: 100%;
-  text-align: center;
-}
-.imgmap-compass {
-  position: absolute;
-  left: 18px;
-  top: 76px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(182, 214, 248, .28);
-  background: rgba(8, 16, 30, .84);
-  display: grid;
-  place-items: center;
-  color: #ff8e8e;
-  font-size: 10px;
-  font-weight: 700;
-}
-.imgmap-compass i {
-  position: absolute;
-  bottom: 4px;
-  width: 0; height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-bottom: 9px solid #ff6b6b;
-}
-.imgmap-bottom {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(182, 214, 248, .18);
-  background: rgba(6, 12, 24, .86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  color: #b6cbe2;
-  pointer-events: none;
-}
-.imgmap-credit { margin-left: auto; color: #8297b2; }
-.imgmap-status {
-  position: absolute;
-  left: 50%;
-  top: 84px;
-  transform: translateX(-50%);
-  padding: 7px 14px;
-  border-radius: 9px;
-  background: rgba(8, 16, 30, .92);
-  border: 1px solid rgba(125, 211, 252, .34);
-  color: #bfe6ff;
-  font-size: 11px;
-  opacity: 0;
-  transition: opacity .25s ease;
-  pointer-events: none;
-}
-.imgmap-status.on { opacity: 1; }
-.imgmap-status.imgmap-status-bad { border-color: rgba(253, 164, 175, .45); color: #ffd0d6; }
-.imgmap-root.imgmap-immersive .imgmap-top,
-.imgmap-root.imgmap-immersive .imgmap-bottom { opacity: .18; transition: opacity .3s ease; }
-.imgmap-root.imgmap-immersive:hover .imgmap-top,
-.imgmap-root.imgmap-immersive:hover .imgmap-bottom { opacity: 1; }
-
-@media (max-width: 700px) {
-  .imgmap-heading span { display: none; }
-  .imgmap-tools .imgmap-btn { padding: 6px 8px; font-size: 11px; }
-  .imgmap-credit { display: none; }
-  .imgmap-bottom { gap: 8px; font-size: 9.5px; }
-}
-
-/* ---------- 地标信息卡 ---------- */
-.img-place-card {
-  position: absolute;
-  left: 12px;
-  bottom: 136px;
-  width: 246px;
-  padding: 9px 11px 10px;
-  display: none;
-}
-.img-place-card.on { display: block; }
-.img-place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.img-place-head b { font-size: 13px; color: #f2f8ff; letter-spacing: .03em; }
-.img-place-head span { font-size: 10px; color: #7dd3fc; }
-.img-place-meta {
-  margin-top: 4px;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  color: #93a9c4;
-}
-.img-place-desc { margin: 7px 0 8px; font-size: 10.5px; line-height: 1.55; color: #b9cbe2; }
-.img-place-go {
-  width: 100%;
-  appearance: none;
-  border: 1px solid rgba(125, 211, 252, .42);
-  border-radius: 8px;
-  background: rgba(125, 211, 252, .12);
-  color: #bfe7ff;
-  font-size: 11px;
-  padding: 6px 8px;
-  cursor: pointer;
-  transition: background .18s ease;
-}
-.img-place-go:hover { background: rgba(125, 211, 252, .24); }
-body[data-layout="mobile"] .img-place-card { left: 8px; bottom: 214px; width: 214px; padding: 7px 9px; }
-body[data-layout="mobile"] .img-place-desc { display: none; }
-
-/* ---------- 地标浏览器（视角弹层扩展） ---------- */
-.img-pop.img-pop-wide { width: min(330px, calc(100vw - 32px)); max-height: min(68vh, 620px); overflow-y: auto; }
+/* ---------- 地标浏览器 ---------- */
 .img-pop-search { padding: 0 5px 4px; }
 .img-pop-search input {
   width: 100%;
@@ -500,12 +290,12 @@ body[data-layout="mobile"] .img-place-desc { display: none; }
   background: rgba(4, 9, 18, .85);
   color: #e6f1ff;
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 7px 9px;
   font-size: 11.5px;
   outline: none;
 }
 .img-pop-search input:focus { border-color: rgba(125, 211, 252, .55); }
-.img-pop-types { display: flex; gap: 3px; margin-top: 5px; }
+.img-pop-types { display: flex; gap: 3px; margin-top: 6px; }
 .img-pop-types button {
   appearance: none;
   border: 1px solid transparent;
@@ -513,7 +303,7 @@ body[data-layout="mobile"] .img-place-desc { display: none; }
   color: #9fb6d4;
   border-radius: 6px;
   font-size: 10px;
-  padding: 3px 7px;
+  padding: 3px 8px;
   cursor: pointer;
 }
 .img-pop-types button.on, .img-pop-types button:hover {
@@ -539,31 +329,102 @@ body[data-layout="mobile"] .img-place-desc { display: none; }
 .img-pop-group .img-pop-item { padding-left: 16px; }
 .img-pop-kind { font-size: 9px; color: #6f88a6; }
 .img-pop-empty { padding: 12px 8px; font-size: 11px; color: #8297b2; text-align: center; }
-.img-pop-item.img-pop-strong { color: #bfe7ff; border: 1px solid rgba(125, 211, 252, .32); margin-top: 3px; }
+.img-pop-hint { padding: 5px 8px 2px; font-size: 10px; line-height: 1.5; color: #7f95b2; }
 
-/* ---------- 观测控制台 ---------- */
-.img-sun-card {
+/* ---------- 电影字幕 ---------- */
+.img-caption {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(28px, 6vw, 74px);
+  font-weight: 800;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  color: #f2f8ff;
+  text-shadow: 0 0 40px rgba(125, 211, 252, .55), 0 6px 30px rgba(0, 0, 0, .8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .9s ease, letter-spacing 2.4s ease;
+  white-space: nowrap;
+}
+.img-caption.on { opacity: .96; letter-spacing: .42em; }
+.img-caption.sm { font-size: clamp(14px, 1.5vw, 19px); font-weight: 500; letter-spacing: .14em; text-indent: .14em; top: 12%; }
+.img-caption.sm.on { letter-spacing: .22em; }
+
+/* ---------- 地标信息卡 ---------- */
+.img-place-card {
   position: absolute;
   left: 12px;
-  top: 130px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  max-width: calc(100vw - 24px);
+  bottom: 136px;
+  width: 268px;
+  padding: 10px 12px 11px;
+  display: none;
 }
-.img-sun-label { font-size: 10.5px; color: #9fb6d4; font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
-.img-sun-label b { color: #f3cfa2; font-weight: 600; }
-.img-sun-card input[type="range"] { width: 96px; }
-.img-sun-card .img-chip { font-size: 10.5px; padding: 3px 5px; }
-#img-view-pop { top: 184px; }
-#img-layer-pop { top: 184px; }
-body[data-layout="mobile"] .img-sun-card { left: 8px; top: 126px; gap: 4px; padding: 4px 6px; }
-body[data-layout="mobile"] .img-sun-card input[type="range"] { width: 64px; }
-body[data-layout="mobile"] #img-view-pop,
-body[data-layout="mobile"] #img-layer-pop { top: 164px; }
+.img-place-card.on { display: block; }
+.img-place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.img-place-head b { font-size: 13.5px; color: #f2f8ff; letter-spacing: .03em; }
+.img-place-head span { font-size: 10px; color: #7dd3fc; white-space: nowrap; }
+.img-place-meta {
+  margin-top: 4px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  color: #93a9c4;
+}
+.img-place-desc { margin: 7px 0 0; font-size: 10.5px; line-height: 1.55; color: #b9cbe2; }
 
-/* 影像台内隐藏只作用于物理仿真的按钮 */
+/* =========================================================================
+   地表影像层（俯冲时叠在 3D 地球之上，到达后接管交互）
+   ========================================================================= */
+.imgmap-root {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: none;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  background: transparent;
+  opacity: 0;
+}
+.imgmap-root.on { display: block; pointer-events: auto; }
+#imgmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.imgmap-root.imgmap-dragging #imgmap-canvas { cursor: grabbing; }
+.imgmap-root::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 46%, rgba(214, 240, 255, .95) 0%, rgba(150, 205, 245, .55) 34%, rgba(90, 150, 210, 0) 72%);
+  opacity: var(--imgflash, 0);
+}
+.imgmap-root::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, .30) 100%);
+}
+.imgmap-status {
+  position: absolute;
+  left: 50%;
+  bottom: 118px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: rgba(8, 16, 30, .88);
+  border: 1px solid rgba(125, 211, 252, .34);
+  color: #bfe6ff;
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity .25s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.imgmap-status.on { opacity: 1; }
+.imgmap-status.imgmap-status-bad { border-color: rgba(253, 164, 175, .45); color: #ffd0d6; }
+
+/* ---------- 影像台内隐藏只作用于物理仿真的按钮 ---------- */
 body.img-mode #transport-pause,
 body.img-mode #transport-speed,
 body.img-mode #transport-trails,
@@ -572,3 +433,36 @@ body.img-mode #transport-frame,
 body.img-mode #transport-time,
 body.img-mode #btn-cruise,
 body.img-mode #btn-global-reset { display: none !important; }
+
+/* ---------- 移动端 ---------- */
+body[data-layout="mobile"] .img-left-col { left: 8px; top: 62px; width: calc(100vw - 16px); }
+body[data-layout="mobile"] .img-title-card { padding: 7px 9px 8px; }
+body[data-layout="mobile"] .img-title { font-size: 13px; }
+body[data-layout="mobile"] .img-chip { font-size: 10.5px; padding: 5px 6px; }
+body[data-layout="mobile"] .img-sun-row { gap: 4px; margin-top: 7px; padding-top: 7px; }
+body[data-layout="mobile"] .img-sun-row input[type="range"] { width: 64px; }
+body[data-layout="mobile"] .img-telemetry { top: auto; bottom: 128px; right: 8px; font-size: 10px; padding: 4px 8px; }
+body[data-layout="mobile"] .img-rail {
+  top: auto;
+  bottom: 76px;
+  right: 8px;
+  left: 8px;
+  flex-direction: row;
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding: 4px;
+  scrollbar-width: none;
+}
+body[data-layout="mobile"] .img-rail::-webkit-scrollbar { display: none; }
+body[data-layout="mobile"] .img-rail-item { font-size: 10.5px; padding: 3px 7px; }
+body[data-layout="mobile"] .img-credit { bottom: 168px; left: 8px; max-width: 60vw; font-size: 9px; }
+body[data-layout="mobile"] #img-view-pop,
+body[data-layout="mobile"] #img-layer-pop { max-height: calc(100vh - 430px); }
+body[data-layout="mobile"] #img-diag-pop { right: 8px; top: auto; bottom: 214px; }
+body[data-layout="mobile"] .img-place-card { left: 8px; bottom: 214px; width: 220px; padding: 8px 10px; }
+body[data-layout="mobile"] .img-place-desc { display: none; }
+body[data-layout="mobile"] .imgmap-status { bottom: 150px; }
+
+@media (max-height: 640px) {
+  .img-rail { max-height: 52vh; overflow-y: auto; }
+}

@@ -1,47 +1,48 @@
   <!-- ==================== 深空影像台 HUD (L0-I) ==================== -->
   <div id="imager-hud" aria-hidden="true">
-    <div class="img-card img-title-card">
-      <div class="img-title-row">
-        <div class="img-title" id="img-scene-title">全球影像</div>
+    <div class="img-left-col">
+      <div class="img-card img-title-card">
+        <div class="img-title-row">
+          <div class="img-title" id="img-scene-title">全球影像</div>
+        </div>
+        <div class="img-clock"><span id="img-clock">— UTC</span> · <span id="img-epoch">实时刻</span></div>
+        <div class="img-actions">
+          <button type="button" class="img-chip img-chip-back" data-img-act="back">← 返回地球</button>
+          <button type="button" class="img-chip" data-img-act="view">视角 ▾</button>
+          <button type="button" class="img-chip" data-img-act="layers">图层 ▾</button>
+          <button type="button" class="img-chip" data-img-act="diag">诊断 ▾</button>
+          <button type="button" class="img-chip img-chip-orbit" data-img-act="fromMoon">从月球看地球</button>
+          <button type="button" class="img-chip img-chip-detail on" data-img-act="labels">标注</button>
+        </div>
+        <div class="img-sun-row">
+          <span class="img-sun-label">☀ <b id="img-sun-time">14:00</b></span>
+          <input type="range" id="img-sun-slider" min="0" max="24" step="0.25" value="14" aria-label="太阳时刻">
+          <button type="button" class="img-chip" data-img-act="dayface" title="让当前视角处于日照面">昼面</button>
+          <button type="button" class="img-chip" data-img-act="tour" title="自动巡览六个机位">巡览</button>
+          <button type="button" class="img-chip" data-img-act="shot" title="保存高清截图">截图</button>
+        </div>
       </div>
-      <div class="img-clock"><span id="img-clock">— UTC</span> · <span id="img-epoch">实时刻</span></div>
-      <div class="img-actions">
-        <button type="button" class="img-chip" data-img-act="fromMoon">从月球看地球</button>
-        <span class="img-chip-sep">·</span>
-        <button type="button" class="img-chip" data-img-act="landmark">飞往地标</button>
-        <button type="button" class="img-chip" data-img-act="view">视角</button>
-        <button type="button" class="img-chip" data-img-act="layers">图层</button>
-        <button type="button" class="img-chip" data-img-act="diag">诊断</button>
-        <button type="button" class="img-chip" data-img-act="map">卫星详查</button>
-      </div>
-    </div>
 
-    <div class="img-card img-sun-card">
-      <span class="img-sun-label">☀ <b id="img-sun-time">14:00</b></span>
-      <input type="range" id="img-sun-slider" min="0" max="24" step="0.25" value="14" aria-label="太阳时刻">
-      <button type="button" class="img-chip" data-img-act="dayface" title="让当前视角处于日照面">昼面</button>
-      <button type="button" class="img-chip" data-img-act="tour" title="自动巡览六个机位">巡览</button>
-      <button type="button" class="img-chip" data-img-act="shot" title="保存高清截图">截图</button>
+      <div class="img-card img-pop" id="img-view-pop"></div>
+      <div class="img-card img-pop" id="img-layer-pop"></div>
     </div>
 
     <div class="img-card img-telemetry">
-      <span>缩放 <b id="img-zoom">1.10</b></span>
+      <span><em id="img-tl-l1">缩放</em> <b id="img-zoom">1.10</b></span>
       <span class="img-sep"></span>
-      <span>俯仰角 <b id="img-pitch">0.1°</b></span>
+      <span><em id="img-tl-l2">俯仰角</em> <b id="img-pitch">0.1°</b></span>
       <span class="img-sep"></span>
-      <span>太阳 <b id="img-sun-alt">—</b></span>
+      <span><em id="img-tl-l3">太阳</em> <b id="img-sun-alt">—</b></span>
     </div>
 
     <div class="img-card img-rail" id="img-rail" role="listbox" aria-label="天体选择"></div>
+
+    <div class="img-card img-pop" id="img-diag-pop"></div>
 
     <div class="img-card img-credit" id="img-credit" title="点击展开/收起数据来源">
       <span class="img-credit-dot"></span>
       <span class="img-credit-body" id="img-credit-body">数据来源 NASA Blue Marble · NASA GSFC / Reto Stöckli · USGS Astrogeology · Solar System Scope (CC BY 4.0)</span>
     </div>
-
-    <div class="img-card img-pop" id="img-view-pop"></div>
-    <div class="img-card img-pop" id="img-layer-pop"></div>
-    <div class="img-card img-pop" id="img-diag-pop"></div>
 
     <div class="img-card img-place-card" id="img-place-card">
       <div class="img-place-head">
@@ -50,7 +51,6 @@
       </div>
       <div class="img-place-meta" id="img-place-meta">—</div>
       <p class="img-place-desc" id="img-place-desc"></p>
-      <button type="button" class="img-place-go" id="img-place-go">进入卫星详查 →</button>
     </div>
 
     <div class="img-caption" id="img-caption"></div>

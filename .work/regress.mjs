@@ -67,12 +67,21 @@ for (const [key, sel, title] of presets) {
   await page.screenshot({ path: `${OUT}/preset-${key}.png` });
 }
 
-// 4) 地标俯冲
-await page.locator('[data-img-act="landmark"]').click();
-await page.waitForTimeout(5200);
+// 4) 地标俯冲（一镜到底，从视角列表选择）
+await page.locator('[data-img-act="view"]').click();
+await page.waitForTimeout(250);
+await page.locator('#img-place-search').fill('故宫');
+await page.locator('#img-place-list [data-landmark]').first().click();
+await page.waitForFunction(() => window.__atlas.snapshot().imager.detail === true, { timeout: 40000 });
 sn = await snap();
-check('地标俯冲完成', sn.imager && sn.imager.preset === 'landmark' && sn.imager.zoom > 8, sn.imager && sn.imager.zoom);
-await page.screenshot({ path: `${OUT}/preset-landmark.png` });
+check('地标俯冲完成', sn.imager && sn.imager.preset === 'landmark' && sn.imager.detail && sn.imager.map.zoom >= 15.6,
+  sn.imager && sn.imager.map.zoom);
+await page.screenshot({ path: `${OUT}/preset-landmark.png`, timeout: 120000 });
+await page.keyboard.press('Escape');
+await page.waitForFunction(() => {
+  const i = window.__atlas.snapshot().imager;
+  return i.descent === null && !i.detail && i.preset === 'global';
+}, { timeout: 30000 });
 
 // 5) 图层开关
 await page.locator('[data-img-act="layers"]').click();

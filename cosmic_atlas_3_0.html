@@ -2358,7 +2358,8 @@ body[data-layout="mobile"] #right-panel {
 <style>
 /* =========================================================================
    深空影像台 L0-I · DEEP SPACE IMAGER
-   复刻参考影像观测台：左上任务卡 / 右上遥测 / 右侧星球导轨 / 左下数据来源
+   左栏：任务卡（标题 / UTC / 操作 / 太阳时刻）+ 弹层自动堆叠
+   右侧：遥测 · 天体导轨 · 诊断
    ========================================================================= */
 
 body.img-mode #left-panel,
@@ -2392,29 +2393,41 @@ body.img-mode #scene-subtitle { display: none !important; }
   -webkit-backdrop-filter: blur(14px) saturate(1.1);
 }
 
-/* ---------- 左上任务卡 ---------- */
-.img-title-card {
+/* ---------- 左栏：自动堆叠，永不重叠 ---------- */
+.img-left-col {
   position: absolute;
   left: 12px;
   top: 62px;
-  min-width: 176px;
-  padding: 8px 10px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(336px, calc(100vw - 24px));
+  max-height: calc(100vh - 180px);
+}
+.img-left-col > .img-card { position: relative; }
+
+/* ---------- 任务卡 ---------- */
+.img-title-card {
+  width: 100%;
+  padding: 10px 12px 11px;
 }
 .img-title-row { display: flex; align-items: baseline; gap: 8px; }
 .img-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   letter-spacing: .06em;
   color: #eaf4ff;
   text-shadow: 0 0 18px rgba(125, 211, 252, .35);
   transition: opacity .3s ease;
+  line-height: 1.25;
 }
 .img-title::after {
   content: "";
   display: inline-block;
   width: 5px;
   height: 5px;
-  margin-left: 7px;
+  margin-left: 8px;
   border-radius: 50%;
   background: #7dd3fc;
   box-shadow: 0 0 8px #7dd3fc;
@@ -2423,7 +2436,7 @@ body.img-mode #scene-subtitle { display: none !important; }
 }
 @keyframes imgPulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 .img-clock {
-  margin-top: 1px;
+  margin-top: 3px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 10px;
   letter-spacing: .04em;
@@ -2432,25 +2445,58 @@ body.img-mode #scene-subtitle { display: none !important; }
 .img-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
-  margin-top: 7px;
+  margin-top: 9px;
 }
 .img-chip {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #9fb6d4;
-  font-size: 11px;
+  color: #b7c9e0;
+  font-size: 11.5px;
   line-height: 1;
-  padding: 4px 5px;
-  border-radius: 6px;
+  padding: 6px 8px;
+  border-radius: 7px;
   cursor: pointer;
-  transition: color .18s ease, background .18s ease;
+  transition: color .18s ease, background .18s ease, border-color .18s ease;
   white-space: nowrap;
 }
 .img-chip:hover { color: #eaf4ff; background: rgba(125, 211, 252, .13); }
 .img-chip.on { color: #7dd3fc; background: rgba(125, 211, 252, .16); }
 .img-chip-sep { color: #3d4d63; font-size: 10px; align-self: center; }
+
+.img-chip-back,
+.img-chip-detail { display: none; }
+.img-chip-back {
+  color: #eaf4ff;
+  border: 1px solid rgba(125, 211, 252, .42);
+  background: rgba(125, 211, 252, .14);
+}
+.img-chip-back:hover { background: rgba(125, 211, 252, .26); }
+.img-chip-detail { border: 1px solid rgba(148, 163, 184, .22); }
+body.img-detail .img-chip-back { display: inline-block; }
+body.img-detail .img-chip-detail { display: inline-block; }
+body.img-detail .img-chip-orbit { display: none; }
+body.img-detail .img-sun-row { display: none; }
+
+.img-sun-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(148, 163, 184, .14);
+}
+.img-sun-label {
+  font-size: 10.5px;
+  color: #9fb6d4;
+  font-family: ui-monospace, Menlo, monospace;
+  white-space: nowrap;
+}
+.img-sun-label b { color: #f3cfa2; font-weight: 600; }
+.img-sun-row input[type="range"] { width: 104px; }
+.img-sun-row .img-chip { font-size: 10.5px; padding: 5px 7px; }
 
 /* ---------- 右上遥测 ---------- */
 .img-telemetry {
@@ -2460,12 +2506,13 @@ body.img-mode #scene-subtitle { display: none !important; }
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 5px 10px;
+  padding: 6px 11px;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 11px;
   color: #9fb6d4;
   letter-spacing: .02em;
 }
+.img-telemetry em { font-style: normal; }
 .img-telemetry b {
   color: #eaf4ff;
   font-weight: 600;
@@ -2513,6 +2560,7 @@ body.img-mode #scene-subtitle { display: none !important; }
   box-shadow: 0 0 6px currentColor;
 }
 .img-rail-item.active .img-rail-dot { animation: imgPulse 2.6s ease-in-out infinite; }
+body.img-detail .img-rail { display: none; }
 
 /* ---------- 左下数据来源 ---------- */
 .img-credit {
@@ -2522,12 +2570,12 @@ body.img-mode #scene-subtitle { display: none !important; }
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 9px;
+  padding: 5px 10px;
   font-size: 10px;
   color: #8fa6c4;
   letter-spacing: .02em;
   cursor: pointer;
-  max-width: min(72vw, 720px);
+  max-width: min(72vw, 760px);
 }
 .img-credit .img-credit-body {
   overflow: hidden;
@@ -2542,7 +2590,6 @@ body.img-mode #scene-subtitle { display: none !important; }
 
 /* ---------- 弹出面板 ---------- */
 .img-pop {
-  position: absolute;
   min-width: 176px;
   padding: 8px;
   display: none;
@@ -2550,9 +2597,9 @@ body.img-mode #scene-subtitle { display: none !important; }
   gap: 3px;
 }
 .img-pop.on { display: flex; }
-#img-view-pop { left: 12px; top: 168px; }
-#img-layer-pop { left: 12px; top: 168px; }
-#img-diag-pop { right: 12px; top: 310px; min-width: 210px; }
+#img-view-pop,
+#img-layer-pop { width: 100%; max-height: min(62vh, 600px); overflow-y: auto; }
+#img-diag-pop { position: absolute; right: 12px; top: 128px; min-width: 210px; }
 .img-pop-head {
   font-size: 10px;
   letter-spacing: .12em;
@@ -2593,264 +2640,7 @@ body.img-mode #scene-subtitle { display: none !important; }
 }
 .img-diag-row b { color: #dceaf8; font-weight: 600; }
 
-/* ---------- 电影字幕 ---------- */
-.img-caption {
-  position: absolute;
-  left: 50%;
-  top: 46%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(28px, 6vw, 74px);
-  font-weight: 800;
-  letter-spacing: .3em;
-  text-indent: .3em;
-  color: #f2f8ff;
-  text-shadow: 0 0 40px rgba(125, 211, 252, .55), 0 6px 30px rgba(0, 0, 0, .8);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .9s ease, letter-spacing 2.4s ease;
-  white-space: nowrap;
-}
-.img-caption.on { opacity: .96; letter-spacing: .42em; }
-
-/* ---------- 移动端 ---------- */
-body[data-layout="mobile"] .img-title-card { top: 62px; left: 8px; min-width: 0; padding: 6px 8px; }
-body[data-layout="mobile"] .img-title { font-size: 13px; }
-body[data-layout="mobile"] .img-actions { gap: 2px; }
-body[data-layout="mobile"] .img-chip { font-size: 10.5px; padding: 4px 4px; }
-body[data-layout="mobile"] .img-telemetry { top: auto; bottom: 128px; right: 8px; font-size: 10px; padding: 4px 8px; }
-body[data-layout="mobile"] .img-rail {
-  top: auto;
-  bottom: 76px;
-  right: 8px;
-  left: 8px;
-  flex-direction: row;
-  overflow-x: auto;
-  justify-content: flex-start;
-  padding: 4px;
-  scrollbar-width: none;
-}
-body[data-layout="mobile"] .img-rail::-webkit-scrollbar { display: none; }
-body[data-layout="mobile"] .img-rail-item { font-size: 10.5px; padding: 3px 7px; }
-body[data-layout="mobile"] .img-credit { bottom: 168px; left: 8px; max-width: 60vw; font-size: 9px; }
-body[data-layout="mobile"] #img-view-pop,
-body[data-layout="mobile"] #img-layer-pop { left: 8px; top: 132px; }
-body[data-layout="mobile"] #img-diag-pop { right: 8px; top: 132px; }
-
-@media (max-height: 640px) {
-  .img-rail { max-height: 52vh; overflow-y: auto; }
-}
-
-/* =========================================================================
-   卫星详查覆盖层（GPS 级瓦片浏览）
-   ========================================================================= */
-.imgmap-root {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: none;
-  background: #0a1220;
-  font-family: inherit;
-  opacity: 0;
-  transition: opacity .35s ease;
-}
-.imgmap-root.on { display: block; opacity: 1; }
-#imgmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
-.imgmap-root.imgmap-dragging #imgmap-canvas { cursor: grabbing; }
-.imgmap-root::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  box-shadow: inset 0 0 120px rgba(0, 0, 0, .38);
-}
-.imgmap-top {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  pointer-events: none;
-}
-.imgmap-top > * { pointer-events: auto; }
-.imgmap-btn {
-  appearance: none;
-  border: 1px solid rgba(182, 214, 248, .22);
-  background: linear-gradient(168deg, rgba(12, 22, 40, .90), rgba(5, 10, 20, .94));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: #dceaf8;
-  border-radius: 10px;
-  padding: 7px 12px;
-  font-size: 12px;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .42);
-  transition: color .16s ease, border-color .16s ease, background .16s ease;
-  white-space: nowrap;
-}
-.imgmap-btn:hover { color: #fff; border-color: rgba(125, 211, 252, .55); }
-.imgmap-btn.on { color: #7dd3fc; border-color: rgba(125, 211, 252, .48); }
-.imgmap-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(182, 214, 248, .18);
-  background: linear-gradient(168deg, rgba(12, 22, 40, .86), rgba(5, 10, 20, .92));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.imgmap-heading b { font-size: 14px; color: #f2f8ff; letter-spacing: .04em; }
-.imgmap-heading span { font-size: 10px; color: #93a9c4; font-family: ui-monospace, Menlo, monospace; }
-.imgmap-tools { margin-left: auto; display: flex; gap: 6px; }
-.imgmap-zoom {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid rgba(182, 214, 248, .24);
-  background: rgba(8, 16, 30, .88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-.imgmap-zoom button {
-  appearance: none;
-  border: 0;
-  background: transparent;
-  color: #e6f1ff;
-  width: 38px;
-  height: 38px;
-  font-size: 19px;
-  cursor: pointer;
-}
-.imgmap-zoom button:hover { background: rgba(125, 211, 252, .18); }
-.imgmap-zoom span {
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  color: #8fb6dd;
-  padding: 4px 0;
-  border-top: 1px solid rgba(148, 163, 184, .18);
-  border-bottom: 1px solid rgba(148, 163, 184, .18);
-  width: 100%;
-  text-align: center;
-}
-.imgmap-compass {
-  position: absolute;
-  left: 18px;
-  top: 76px;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(182, 214, 248, .28);
-  background: rgba(8, 16, 30, .84);
-  display: grid;
-  place-items: center;
-  color: #ff8e8e;
-  font-size: 10px;
-  font-weight: 700;
-}
-.imgmap-compass i {
-  position: absolute;
-  bottom: 4px;
-  width: 0; height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-bottom: 9px solid #ff6b6b;
-}
-.imgmap-bottom {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 7px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(182, 214, 248, .18);
-  background: rgba(6, 12, 24, .86);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
-  color: #b6cbe2;
-  pointer-events: none;
-}
-.imgmap-credit { margin-left: auto; color: #8297b2; }
-.imgmap-status {
-  position: absolute;
-  left: 50%;
-  top: 84px;
-  transform: translateX(-50%);
-  padding: 7px 14px;
-  border-radius: 9px;
-  background: rgba(8, 16, 30, .92);
-  border: 1px solid rgba(125, 211, 252, .34);
-  color: #bfe6ff;
-  font-size: 11px;
-  opacity: 0;
-  transition: opacity .25s ease;
-  pointer-events: none;
-}
-.imgmap-status.on { opacity: 1; }
-.imgmap-status.imgmap-status-bad { border-color: rgba(253, 164, 175, .45); color: #ffd0d6; }
-.imgmap-root.imgmap-immersive .imgmap-top,
-.imgmap-root.imgmap-immersive .imgmap-bottom { opacity: .18; transition: opacity .3s ease; }
-.imgmap-root.imgmap-immersive:hover .imgmap-top,
-.imgmap-root.imgmap-immersive:hover .imgmap-bottom { opacity: 1; }
-
-@media (max-width: 700px) {
-  .imgmap-heading span { display: none; }
-  .imgmap-tools .imgmap-btn { padding: 6px 8px; font-size: 11px; }
-  .imgmap-credit { display: none; }
-  .imgmap-bottom { gap: 8px; font-size: 9.5px; }
-}
-
-/* ---------- 地标信息卡 ---------- */
-.img-place-card {
-  position: absolute;
-  left: 12px;
-  bottom: 136px;
-  width: 246px;
-  padding: 9px 11px 10px;
-  display: none;
-}
-.img-place-card.on { display: block; }
-.img-place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.img-place-head b { font-size: 13px; color: #f2f8ff; letter-spacing: .03em; }
-.img-place-head span { font-size: 10px; color: #7dd3fc; }
-.img-place-meta {
-  margin-top: 4px;
-  font-family: ui-monospace, Menlo, monospace;
-  font-size: 10px;
-  color: #93a9c4;
-}
-.img-place-desc { margin: 7px 0 8px; font-size: 10.5px; line-height: 1.55; color: #b9cbe2; }
-.img-place-go {
-  width: 100%;
-  appearance: none;
-  border: 1px solid rgba(125, 211, 252, .42);
-  border-radius: 8px;
-  background: rgba(125, 211, 252, .12);
-  color: #bfe7ff;
-  font-size: 11px;
-  padding: 6px 8px;
-  cursor: pointer;
-  transition: background .18s ease;
-}
-.img-place-go:hover { background: rgba(125, 211, 252, .24); }
-body[data-layout="mobile"] .img-place-card { left: 8px; bottom: 214px; width: 214px; padding: 7px 9px; }
-body[data-layout="mobile"] .img-place-desc { display: none; }
-
-/* ---------- 地标浏览器（视角弹层扩展） ---------- */
-.img-pop.img-pop-wide { width: min(330px, calc(100vw - 32px)); max-height: min(68vh, 620px); overflow-y: auto; }
+/* ---------- 地标浏览器 ---------- */
 .img-pop-search { padding: 0 5px 4px; }
 .img-pop-search input {
   width: 100%;
@@ -2858,12 +2648,12 @@ body[data-layout="mobile"] .img-place-desc { display: none; }
   background: rgba(4, 9, 18, .85);
   color: #e6f1ff;
   border-radius: 8px;
-  padding: 6px 8px;
+  padding: 7px 9px;
   font-size: 11.5px;
   outline: none;
 }
 .img-pop-search input:focus { border-color: rgba(125, 211, 252, .55); }
-.img-pop-types { display: flex; gap: 3px; margin-top: 5px; }
+.img-pop-types { display: flex; gap: 3px; margin-top: 6px; }
 .img-pop-types button {
   appearance: none;
   border: 1px solid transparent;
@@ -2871,7 +2661,7 @@ body[data-layout="mobile"] .img-place-desc { display: none; }
   color: #9fb6d4;
   border-radius: 6px;
   font-size: 10px;
-  padding: 3px 7px;
+  padding: 3px 8px;
   cursor: pointer;
 }
 .img-pop-types button.on, .img-pop-types button:hover {
@@ -2897,31 +2687,102 @@ body[data-layout="mobile"] .img-place-desc { display: none; }
 .img-pop-group .img-pop-item { padding-left: 16px; }
 .img-pop-kind { font-size: 9px; color: #6f88a6; }
 .img-pop-empty { padding: 12px 8px; font-size: 11px; color: #8297b2; text-align: center; }
-.img-pop-item.img-pop-strong { color: #bfe7ff; border: 1px solid rgba(125, 211, 252, .32); margin-top: 3px; }
+.img-pop-hint { padding: 5px 8px 2px; font-size: 10px; line-height: 1.5; color: #7f95b2; }
 
-/* ---------- 观测控制台 ---------- */
-.img-sun-card {
+/* ---------- 电影字幕 ---------- */
+.img-caption {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(28px, 6vw, 74px);
+  font-weight: 800;
+  letter-spacing: .3em;
+  text-indent: .3em;
+  color: #f2f8ff;
+  text-shadow: 0 0 40px rgba(125, 211, 252, .55), 0 6px 30px rgba(0, 0, 0, .8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .9s ease, letter-spacing 2.4s ease;
+  white-space: nowrap;
+}
+.img-caption.on { opacity: .96; letter-spacing: .42em; }
+.img-caption.sm { font-size: clamp(14px, 1.5vw, 19px); font-weight: 500; letter-spacing: .14em; text-indent: .14em; top: 12%; }
+.img-caption.sm.on { letter-spacing: .22em; }
+
+/* ---------- 地标信息卡 ---------- */
+.img-place-card {
   position: absolute;
   left: 12px;
-  top: 130px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 8px;
-  max-width: calc(100vw - 24px);
+  bottom: 136px;
+  width: 268px;
+  padding: 10px 12px 11px;
+  display: none;
 }
-.img-sun-label { font-size: 10.5px; color: #9fb6d4; font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
-.img-sun-label b { color: #f3cfa2; font-weight: 600; }
-.img-sun-card input[type="range"] { width: 96px; }
-.img-sun-card .img-chip { font-size: 10.5px; padding: 3px 5px; }
-#img-view-pop { top: 184px; }
-#img-layer-pop { top: 184px; }
-body[data-layout="mobile"] .img-sun-card { left: 8px; top: 126px; gap: 4px; padding: 4px 6px; }
-body[data-layout="mobile"] .img-sun-card input[type="range"] { width: 64px; }
-body[data-layout="mobile"] #img-view-pop,
-body[data-layout="mobile"] #img-layer-pop { top: 164px; }
+.img-place-card.on { display: block; }
+.img-place-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.img-place-head b { font-size: 13.5px; color: #f2f8ff; letter-spacing: .03em; }
+.img-place-head span { font-size: 10px; color: #7dd3fc; white-space: nowrap; }
+.img-place-meta {
+  margin-top: 4px;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  color: #93a9c4;
+}
+.img-place-desc { margin: 7px 0 0; font-size: 10.5px; line-height: 1.55; color: #b9cbe2; }
 
-/* 影像台内隐藏只作用于物理仿真的按钮 */
+/* =========================================================================
+   地表影像层（俯冲时叠在 3D 地球之上，到达后接管交互）
+   ========================================================================= */
+.imgmap-root {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: none;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  background: transparent;
+  opacity: 0;
+}
+.imgmap-root.on { display: block; pointer-events: auto; }
+#imgmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.imgmap-root.imgmap-dragging #imgmap-canvas { cursor: grabbing; }
+.imgmap-root::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: radial-gradient(ellipse at 50% 46%, rgba(214, 240, 255, .95) 0%, rgba(150, 205, 245, .55) 34%, rgba(90, 150, 210, 0) 72%);
+  opacity: var(--imgflash, 0);
+}
+.imgmap-root::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 58%, rgba(0, 0, 0, .30) 100%);
+}
+.imgmap-status {
+  position: absolute;
+  left: 50%;
+  bottom: 118px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 9px;
+  background: rgba(8, 16, 30, .88);
+  border: 1px solid rgba(125, 211, 252, .34);
+  color: #bfe6ff;
+  font-size: 11px;
+  opacity: 0;
+  transition: opacity .25s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.imgmap-status.on { opacity: 1; }
+.imgmap-status.imgmap-status-bad { border-color: rgba(253, 164, 175, .45); color: #ffd0d6; }
+
+/* ---------- 影像台内隐藏只作用于物理仿真的按钮 ---------- */
 body.img-mode #transport-pause,
 body.img-mode #transport-speed,
 body.img-mode #transport-trails,
@@ -2930,6 +2791,39 @@ body.img-mode #transport-frame,
 body.img-mode #transport-time,
 body.img-mode #btn-cruise,
 body.img-mode #btn-global-reset { display: none !important; }
+
+/* ---------- 移动端 ---------- */
+body[data-layout="mobile"] .img-left-col { left: 8px; top: 62px; width: calc(100vw - 16px); }
+body[data-layout="mobile"] .img-title-card { padding: 7px 9px 8px; }
+body[data-layout="mobile"] .img-title { font-size: 13px; }
+body[data-layout="mobile"] .img-chip { font-size: 10.5px; padding: 5px 6px; }
+body[data-layout="mobile"] .img-sun-row { gap: 4px; margin-top: 7px; padding-top: 7px; }
+body[data-layout="mobile"] .img-sun-row input[type="range"] { width: 64px; }
+body[data-layout="mobile"] .img-telemetry { top: auto; bottom: 128px; right: 8px; font-size: 10px; padding: 4px 8px; }
+body[data-layout="mobile"] .img-rail {
+  top: auto;
+  bottom: 76px;
+  right: 8px;
+  left: 8px;
+  flex-direction: row;
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding: 4px;
+  scrollbar-width: none;
+}
+body[data-layout="mobile"] .img-rail::-webkit-scrollbar { display: none; }
+body[data-layout="mobile"] .img-rail-item { font-size: 10.5px; padding: 3px 7px; }
+body[data-layout="mobile"] .img-credit { bottom: 168px; left: 8px; max-width: 60vw; font-size: 9px; }
+body[data-layout="mobile"] #img-view-pop,
+body[data-layout="mobile"] #img-layer-pop { max-height: calc(100vh - 430px); }
+body[data-layout="mobile"] #img-diag-pop { right: 8px; top: auto; bottom: 214px; }
+body[data-layout="mobile"] .img-place-card { left: 8px; bottom: 214px; width: 220px; padding: 8px 10px; }
+body[data-layout="mobile"] .img-place-desc { display: none; }
+body[data-layout="mobile"] .imgmap-status { bottom: 150px; }
+
+@media (max-height: 640px) {
+  .img-rail { max-height: 52vh; overflow-y: auto; }
+}
 
 </style>
 </head>
@@ -3843,48 +3737,49 @@ body.img-mode #btn-global-reset { display: none !important; }
 
   <!-- ==================== 深空影像台 HUD (L0-I) ==================== -->
   <div id="imager-hud" aria-hidden="true">
-    <div class="img-card img-title-card">
-      <div class="img-title-row">
-        <div class="img-title" id="img-scene-title">全球影像</div>
+    <div class="img-left-col">
+      <div class="img-card img-title-card">
+        <div class="img-title-row">
+          <div class="img-title" id="img-scene-title">全球影像</div>
+        </div>
+        <div class="img-clock"><span id="img-clock">— UTC</span> · <span id="img-epoch">实时刻</span></div>
+        <div class="img-actions">
+          <button type="button" class="img-chip img-chip-back" data-img-act="back">← 返回地球</button>
+          <button type="button" class="img-chip" data-img-act="view">视角 ▾</button>
+          <button type="button" class="img-chip" data-img-act="layers">图层 ▾</button>
+          <button type="button" class="img-chip" data-img-act="diag">诊断 ▾</button>
+          <button type="button" class="img-chip img-chip-orbit" data-img-act="fromMoon">从月球看地球</button>
+          <button type="button" class="img-chip img-chip-detail on" data-img-act="labels">标注</button>
+        </div>
+        <div class="img-sun-row">
+          <span class="img-sun-label">☀ <b id="img-sun-time">14:00</b></span>
+          <input type="range" id="img-sun-slider" min="0" max="24" step="0.25" value="14" aria-label="太阳时刻">
+          <button type="button" class="img-chip" data-img-act="dayface" title="让当前视角处于日照面">昼面</button>
+          <button type="button" class="img-chip" data-img-act="tour" title="自动巡览六个机位">巡览</button>
+          <button type="button" class="img-chip" data-img-act="shot" title="保存高清截图">截图</button>
+        </div>
       </div>
-      <div class="img-clock"><span id="img-clock">— UTC</span> · <span id="img-epoch">实时刻</span></div>
-      <div class="img-actions">
-        <button type="button" class="img-chip" data-img-act="fromMoon">从月球看地球</button>
-        <span class="img-chip-sep">·</span>
-        <button type="button" class="img-chip" data-img-act="landmark">飞往地标</button>
-        <button type="button" class="img-chip" data-img-act="view">视角</button>
-        <button type="button" class="img-chip" data-img-act="layers">图层</button>
-        <button type="button" class="img-chip" data-img-act="diag">诊断</button>
-        <button type="button" class="img-chip" data-img-act="map">卫星详查</button>
-      </div>
-    </div>
 
-    <div class="img-card img-sun-card">
-      <span class="img-sun-label">☀ <b id="img-sun-time">14:00</b></span>
-      <input type="range" id="img-sun-slider" min="0" max="24" step="0.25" value="14" aria-label="太阳时刻">
-      <button type="button" class="img-chip" data-img-act="dayface" title="让当前视角处于日照面">昼面</button>
-      <button type="button" class="img-chip" data-img-act="tour" title="自动巡览六个机位">巡览</button>
-      <button type="button" class="img-chip" data-img-act="shot" title="保存高清截图">截图</button>
+      <div class="img-card img-pop" id="img-view-pop"></div>
+      <div class="img-card img-pop" id="img-layer-pop"></div>
     </div>
 
     <div class="img-card img-telemetry">
-      <span>缩放 <b id="img-zoom">1.10</b></span>
+      <span><em id="img-tl-l1">缩放</em> <b id="img-zoom">1.10</b></span>
       <span class="img-sep"></span>
-      <span>俯仰角 <b id="img-pitch">0.1°</b></span>
+      <span><em id="img-tl-l2">俯仰角</em> <b id="img-pitch">0.1°</b></span>
       <span class="img-sep"></span>
-      <span>太阳 <b id="img-sun-alt">—</b></span>
+      <span><em id="img-tl-l3">太阳</em> <b id="img-sun-alt">—</b></span>
     </div>
 
     <div class="img-card img-rail" id="img-rail" role="listbox" aria-label="天体选择"></div>
+
+    <div class="img-card img-pop" id="img-diag-pop"></div>
 
     <div class="img-card img-credit" id="img-credit" title="点击展开/收起数据来源">
       <span class="img-credit-dot"></span>
       <span class="img-credit-body" id="img-credit-body">数据来源 NASA Blue Marble · NASA GSFC / Reto Stöckli · USGS Astrogeology · Solar System Scope (CC BY 4.0)</span>
     </div>
-
-    <div class="img-card img-pop" id="img-view-pop"></div>
-    <div class="img-card img-pop" id="img-layer-pop"></div>
-    <div class="img-card img-pop" id="img-diag-pop"></div>
 
     <div class="img-card img-place-card" id="img-place-card">
       <div class="img-place-head">
@@ -3893,7 +3788,6 @@ body.img-mode #btn-global-reset { display: none !important; }
       </div>
       <div class="img-place-meta" id="img-place-meta">—</div>
       <p class="img-place-desc" id="img-place-desc"></p>
-      <button type="button" class="img-place-go" id="img-place-go">进入卫星详查 →</button>
     </div>
 
     <div class="img-caption" id="img-caption"></div>
@@ -12171,12 +12065,19 @@ function normalizeSandboxUniverse(value) {
     }));
 
     // =========================================================================
-    // 深空影像台 · 卫星详查（GPS 级）
-    // Esri World Imagery 免密钥瓦片 + Web Mercator；瓦片只驻留内存，不写 C 盘
+    // 深空影像台 · 地表影像层
+    // 作用：无缝俯冲时叠在 3D 地球之上的 2D 影像；到达后接管滚轮 / 拖拽 / 双指缩放。
+    // 影像：大陆尺度用 NASA GIBS Blue Marble（地形晕渲 + 海底地貌），
+    //       街道级用 Esri World Imagery 并做电影级调色。
+    // 瓦片只驻留内存（fetch no-store → Blob URL），不写本地磁盘。
     // =========================================================================
     const IMG_MAP_TILE = 256;
     const IMG_MAP_MIN_Z = 2;
     const IMG_MAP_MAX_Z = 19;
+    const IMG_MAP_ESRI_FROM = 6.4;      // 从该级别开始叠入街道级影像
+    const IMG_MAP_ESRI_FULL = 7.8;
+    const IMG_MAP_GIBS = (z, x, y) =>
+      `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpeg`;
     const IMG_MAP_IMAGERY = (z, x, y) =>
       `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
     const IMG_MAP_LABELS = (z, x, y) =>
@@ -12196,6 +12097,10 @@ function normalizeSandboxUniverse(value) {
       return 180 / Math.PI * Math.atan(Math.sinh(n));
     }
     function imgmapTileKey(layer, z, x, y) { return `${layer}/${z}/${x}/${y}`; }
+    function imgmapSmooth(v, a, b) {
+      const t = imgmapClamp((v - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
 
     function initImagerMap() {
       if (imgmap || typeof document === 'undefined') return;
@@ -12205,114 +12110,120 @@ function normalizeSandboxUniverse(value) {
       host.setAttribute('aria-hidden', 'true');
       host.innerHTML = `
         <canvas id="imgmap-canvas"></canvas>
-        <div class="imgmap-top">
-          <button type="button" id="imgmap-back" class="imgmap-btn">← 返回地球</button>
-          <div class="imgmap-heading">
-            <b id="imgmap-name">卫星详查</b>
-            <span id="imgmap-sub">Esri World Imagery · 可缩放至建筑级</span>
-          </div>
-          <div class="imgmap-tools">
-            <button type="button" id="imgmap-label" class="imgmap-btn on" title="显示地名与道路标注">标注</button>
-            <button type="button" id="imgmap-recenter" class="imgmap-btn" title="回到当前地标">⌖ 地标</button>
-            <button type="button" id="imgmap-full" class="imgmap-btn" title="切换沉浸模式">全屏</button>
-          </div>
-        </div>
-        <div class="imgmap-zoom">
-          <button type="button" id="imgmap-zin" aria-label="放大">+</button>
-          <span id="imgmap-zval">z12</span>
-          <button type="button" id="imgmap-zout" aria-label="缩小">−</button>
-        </div>
-        <div class="imgmap-compass"><span>北</span><i></i></div>
-        <div class="imgmap-bottom">
-          <span id="imgmap-coord">—</span>
-          <span id="imgmap-scale">—</span>
-          <span class="imgmap-credit">影像 © Esri · Maxar · Earthstar Geographics · OpenStreetMap contributors</span>
-        </div>
         <div id="imgmap-status" class="imgmap-status"></div>
       `;
       document.body.appendChild(host);
 
       const canvas = host.querySelector('#imgmap-canvas');
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const ctx = canvas.getContext('2d', { alpha: true });
       imgmap = {
         host, canvas, ctx,
         open: false,
-        lon: 139.75, lat: 35.45, zoom: 12,
+        busy: false,               // 俯冲过程中忽略用户输入
+        lon: 121.49, lat: 31.24, zoom: 8,
         place: null,
         showLabels: true,
         cache: new Map(),
         pending: new Set(),
+        failCount: 0,
         raf: 0,
+        pointers: new Map(),
+        pinchDist: 0,
         dragging: false,
         lastX: 0, lastY: 0,
         statusTimer: 0,
-        dpr: Math.min(window.devicePixelRatio || 1, 2)
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        grade: typeof ctx.filter === 'string'
       };
 
       const $ = (id) => host.querySelector('#' + id);
-      host.querySelector('#imgmap-back').onclick = () => imgmapClose();
-      host.querySelector('#imgmap-zin').onclick = () => imgmapZoom(1);
-      host.querySelector('#imgmap-zout').onclick = () => imgmapZoom(-1);
-      host.querySelector('#imgmap-recenter').onclick = () => { if (imgmap.place) imgmapGoto(imgmap.place); };
-      host.querySelector('#imgmap-label').onclick = (e) => {
-        imgmap.showLabels = !imgmap.showLabels;
-        e.currentTarget.classList.toggle('on', imgmap.showLabels);
-        imgmapSchedule();
+      imgmap.$ = $;
+
+      // ---- 指针：拖拽 / 双指缩放 ----
+      canvas.addEventListener('pointerdown', (ev) => {
+        if (imgmap.busy) return;
+        canvas.setPointerCapture(ev.pointerId);
+        imgmap.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (imgmap.pointers.size === 1) {
+          imgmap.dragging = true;
+          imgmap.lastX = ev.clientX; imgmap.lastY = ev.clientY;
+          host.classList.add('imgmap-dragging');
+        } else if (imgmap.pointers.size === 2) {
+          const [a, b] = [...imgmap.pointers.values()];
+          imgmap.pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+      });
+      canvas.addEventListener('pointermove', (ev) => {
+        if (imgmap.busy || !imgmap.pointers.has(ev.pointerId)) return;
+        const prev = imgmap.pointers.get(ev.pointerId);
+        imgmap.pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (imgmap.pointers.size === 2) {
+          const [a, b] = [...imgmap.pointers.values()];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (imgmap.pinchDist > 0 && d > 0) {
+            const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+            const r = canvas.getBoundingClientRect();
+            imgmapZoomAt(Math.log2(d / imgmap.pinchDist), mx - r.left, my - r.top);
+          }
+          imgmap.pinchDist = d;
+          return;
+        }
+        if (!imgmap.dragging) return;
+        const dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
+        imgmapPanPixels(dx, dy);
+      });
+      const endPointer = (ev) => {
+        imgmap.pointers.delete(ev.pointerId);
+        if (imgmap.pointers.size === 0) {
+          imgmap.dragging = false;
+          host.classList.remove('imgmap-dragging');
+        }
+        if (imgmap.pointers.size < 2) imgmap.pinchDist = 0;
       };
-      host.querySelector('#imgmap-full').onclick = (e) => {
-        const on = host.classList.toggle('imgmap-immersive');
-        e.currentTarget.classList.toggle('on', on);
-      };
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
 
       canvas.addEventListener('wheel', (ev) => {
         ev.preventDefault();
+        if (imgmap.busy) return;
         const r = canvas.getBoundingClientRect();
-        imgmapZoomAt(ev.deltaY < 0 ? 0.55 : -0.55, ev.clientX - r.left, ev.clientY - r.top);
+        imgmapZoomAt(ev.deltaY < 0 ? 0.6 : -0.6, ev.clientX - r.left, ev.clientY - r.top);
       }, { passive: false });
       canvas.addEventListener('dblclick', (ev) => {
+        if (imgmap.busy) return;
         const r = canvas.getBoundingClientRect();
         imgmapZoomAt(1, ev.clientX - r.left, ev.clientY - r.top);
       });
-      canvas.addEventListener('pointerdown', (ev) => {
-        imgmap.dragging = true;
-        imgmap.lastX = ev.clientX; imgmap.lastY = ev.clientY;
-        canvas.setPointerCapture(ev.pointerId);
-        host.classList.add('imgmap-dragging');
-      });
-      canvas.addEventListener('pointermove', (ev) => {
-        if (!imgmap.dragging) return;
-        const dx = ev.clientX - imgmap.lastX, dy = ev.clientY - imgmap.lastY;
-        imgmap.lastX = ev.clientX; imgmap.lastY = ev.clientY;
-        imgmapPanPixels(dx, dy);
-      });
-      const endDrag = () => { imgmap.dragging = false; host.classList.remove('imgmap-dragging'); };
-      canvas.addEventListener('pointerup', endDrag);
-      canvas.addEventListener('pointercancel', endDrag);
 
       window.addEventListener('keydown', (ev) => {
-        if (!imgmap || !imgmap.open) return;
-        if (ev.key === 'Escape') { ev.preventDefault(); imgmapClose(); return; }
+        if (!imgmap || !imgmap.open || imgmap.busy) return;
+        if (ev.key === 'Escape') { ev.preventDefault(); imgReturnFromDetail(); return; }
+        if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
         if (ev.key === '+' || ev.key === '=') { imgmapZoom(1); return; }
         if (ev.key === '-' || ev.key === '_') { imgmapZoom(-1); return; }
-        const step = 60;
+        const step = 70;
         if (ev.key === 'ArrowLeft') { imgmapPanPixels(step, 0); ev.preventDefault(); }
         if (ev.key === 'ArrowRight') { imgmapPanPixels(-step, 0); ev.preventDefault(); }
         if (ev.key === 'ArrowUp') { imgmapPanPixels(0, step); ev.preventDefault(); }
         if (ev.key === 'ArrowDown') { imgmapPanPixels(0, -step); ev.preventDefault(); }
       });
       window.addEventListener('resize', () => { if (imgmap && imgmap.open) imgmapSchedule(); });
-
-      imgmap.$ = $;
     }
 
-    function imgmapStatus(text, bad) {
+    function imgmapStatus(text, bad, ms) {
       if (!imgmap) return;
       const el = imgmap.$('imgmap-status');
       el.textContent = text;
       el.classList.toggle('imgmap-status-bad', !!bad);
       el.classList.add('on');
       clearTimeout(imgmap.statusTimer);
-      imgmap.statusTimer = setTimeout(() => el.classList.remove('on'), bad ? 4200 : 1900);
+      imgmap.statusTimer = setTimeout(() => el.classList.remove('on'), ms || (bad ? 4200 : 1600));
+    }
+
+    function imgmapUrl(layer, z, x, y) {
+      if (layer === 'b') return IMG_MAP_GIBS(z, x, y);
+      if (layer === 'l') return IMG_MAP_LABELS(z, x, y);
+      return IMG_MAP_IMAGERY(z, x, y);
     }
 
     function imgmapFetchTile(layer, z, x, y, done) {
@@ -12321,11 +12232,11 @@ function normalizeSandboxUniverse(value) {
       const hit = imgmap.cache.get(key);
       if (hit) { done(hit); return; }
       if (imgmap.pending.has(key)) return;
+      // 过期视图的瓦片不再请求，避免俯冲时堆积
+      if (imgmap.pending.size > 48) return;
       imgmap.pending.add(key);
-      const url = layer === 'l' ? IMG_MAP_LABELS(z, x, y) : IMG_MAP_IMAGERY(z, x, y);
-
       // cache:'no-store' 阻止浏览器写入磁盘缓存；Blob URL 仅存在于内存
-      fetch(url, { cache: 'no-store', mode: 'cors' })
+      fetch(imgmapUrl(layer, z, x, y), { cache: 'no-store', mode: 'cors' })
         .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
         .then((blob) => new Promise((resolve, reject) => {
           const im = new Image();
@@ -12337,7 +12248,7 @@ function normalizeSandboxUniverse(value) {
         .then((im) => {
           imgmap.pending.delete(key);
           imgmap.cache.set(key, im);
-          while (imgmap.cache.size > 256) {
+          while (imgmap.cache.size > 320) {
             const oldest = imgmap.cache.keys().next().value;
             imgmap.cache.delete(oldest);
           }
@@ -12345,7 +12256,10 @@ function normalizeSandboxUniverse(value) {
         })
         .catch(() => {
           imgmap.pending.delete(key);
-          if (layer === 'i') imgmapStatus('离线：显示已缓存影像或最近视图', true);
+          imgmap.failCount++;
+          if (layer !== 'l' && imgmap.failCount % 6 === 1 && !imgmap.busy) {
+            imgmapStatus('部分影像离线 · 显示已加载内容', true);
+          }
           done(null);
         });
     }
@@ -12367,20 +12281,29 @@ function normalizeSandboxUniverse(value) {
       const cx = imgmapLon2X(imgmap.lon, z), cy = imgmapLat2Y(imgmap.lat, z);
       const nx = cx - dx / (IMG_MAP_TILE * scale);
       const ny = cy - dy / (IMG_MAP_TILE * scale);
-      imgmap.lon = imgmapX2Lon(nx, z);
-      imgmap.lat = imgmapY2Lat(ny, z);
+      imgmap.lon = ((imgmapX2Lon(nx, z) + 540) % 360) - 180;
+      imgmap.lat = imgmapClamp(imgmapY2Lat(ny, z), -85, 85);
       imgmapSchedule();
     }
 
     function imgmapZoomAt(delta, px, py) {
       if (!imgmap || !imgmap.open) return;
-      const before = imgmapScreenToGeo(px, py);
       const next = imgmapClamp(imgmap.zoom + delta, IMG_MAP_MIN_Z, IMG_MAP_MAX_Z);
       if (Math.abs(next - imgmap.zoom) < 1e-4) return;
+      const before = imgmapScreenToGeo(px, py);
       imgmap.zoom = next;
       const after = imgmapScreenToGeo(px, py);
-      imgmap.lon += before.lon - after.lon;
+      imgmap.lon = imgmap.lon + before.lon - after.lon;
       imgmap.lat = imgmapClamp(imgmap.lat + before.lat - after.lat, -85, 85);
+      imgmapSchedule();
+    }
+
+    // 俯冲过程中由 3D 侧驱动视图（经纬度 / 级别连续变化）
+    function imgmapSetView(lon, lat, zoom) {
+      if (!imgmap) return;
+      imgmap.lon = lon;
+      imgmap.lat = imgmapClamp(lat, -85, 85);
+      imgmap.zoom = imgmapClamp(zoom, IMG_MAP_MIN_Z, IMG_MAP_MAX_Z);
       imgmapSchedule();
     }
 
@@ -12389,35 +12312,55 @@ function normalizeSandboxUniverse(value) {
       imgmapZoomAt(delta, imgmap.canvas.clientWidth / 2, imgmap.canvas.clientHeight / 2);
     }
 
-    function imgmapGoto(place) {
-      if (!imgmap || !place) return;
-      imgmap.place = place;
-      imgmap.lon = place.lon;
-      imgmap.lat = place.lat;
-      imgmap.zoom = place.type === '城市' ? 15 : 14;
-      imgmap.$('imgmap-name').textContent = place.name;
-      imgmap.$('imgmap-sub').textContent = `${place.country} · ${place.region} · ${place.type}`;
-      imgmapSchedule();
-    }
-
-    function imgmapOpen(place) {
+    // 俯冲开始：以与 3D 视角相同的地表比例打开影像层（透明）
+    function imgmapBegin(place, zoom) {
       if (!imgmap) initImagerMap();
       if (!imgmap) return;
       imgmap.open = true;
+      imgmap.busy = true;
+      imgmap.place = place;
+      imgmap.lon = place.lon;
+      imgmap.lat = place.lat;
+      imgmap.zoom = zoom;
       imgmap.host.classList.add('on');
       imgmap.host.setAttribute('aria-hidden', 'false');
-      if (place) imgmapGoto(place);
-      setTimeout(() => imgmapSchedule(), 40);
+      imgmapFade(0, 0);
+      setTimeout(() => imgmapSchedule(), 30);
     }
 
-    function imgmapClose() {
+    // opacity：影像层不透明度；push：0→1 由轻微放大过渡到原尺寸
+    function imgmapFade(opacity, push) {
+      if (!imgmap) return;
+      const s = 1 + 0.07 * (1 - push);
+      imgmap.host.style.opacity = String(opacity);
+      imgmap.host.style.transform = `scale(${s.toFixed(4)})`;
+    }
+
+    // 3D→平面溶解时的“穿云”高光（纯视觉过渡，不改变影像内容）
+    function imgmapSetFlash(v) {
+      if (!imgmap) return;
+      imgmap.host.style.setProperty('--imgflash', String(v));
+    }
+
+    function imgmapSetInteractive(on) {
+      if (!imgmap) return;
+      imgmap.busy = !on;
+    }
+
+    function imgmapClose(immediate) {
       if (!imgmap) return;
       imgmap.open = false;
-      imgmap.host.classList.remove('on');
+      imgmap.busy = false;
+      imgmap.host.classList.remove('on', 'imgmap-dragging');
       imgmap.host.setAttribute('aria-hidden', 'true');
-      // 释放瓦片内存，不落盘
-      imgmap.cache.clear();
-      imgmap.pending.clear();
+      imgmap.pointers.clear();
+      const drop = () => {
+        // 释放瓦片内存，不落盘
+        imgmap.cache.clear();
+        imgmap.pending.clear();
+        imgmap.raf = 0;
+      };
+      if (immediate) drop(); else setTimeout(drop, 600);
     }
 
     function imgmapSchedule() {
@@ -12425,18 +12368,28 @@ function normalizeSandboxUniverse(value) {
       imgmap.raf = requestAnimationFrame(() => { imgmap.raf = 0; imgmapRender(); });
     }
 
+    function imgmapMetrics() {
+      if (!imgmap) return null;
+      const mpp = 156543.03392 * Math.cos(imgmap.lat * Math.PI / 180) / Math.pow(2, imgmap.zoom);
+      return {
+        zoom: imgmap.zoom,
+        mpp,
+        lon: imgmap.lon,
+        lat: imgmap.lat,
+        scale: mpp >= 1000 ? `${(mpp / 1000).toFixed(1)} km/px` : `${mpp.toFixed(1)} m/px`
+      };
+    }
+
     function imgmapRender() {
       if (!imgmap || !imgmap.open) return;
-      const c = imgmap.canvas, dpr = imgmap.dpr;
+      const c = imgmap.canvas, dpr = imgmap.dpr, g = imgmap.ctx;
       const w = c.clientWidth, h = c.clientHeight;
       if (!w || !h) return;
       if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
         c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
       }
-      const g = imgmap.ctx;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.fillStyle = '#0a1220';
-      g.fillRect(0, 0, w, h);
+      g.clearRect(0, 0, w, h);
 
       const z = Math.round(imgmap.zoom);
       const scale = Math.pow(2, imgmap.zoom - z);
@@ -12448,10 +12401,14 @@ function normalizeSandboxUniverse(value) {
       const y1 = Math.ceil(cy + h / (2 * tilePx)) + 1;
       const n = Math.pow(2, z);
 
+      // 街道级影像权重：低缩放看 Blue Marble，进入 z6–z8 平滑换成街道级
+      const esri = imgmapSmooth(imgmap.zoom, IMG_MAP_ESRI_FROM, IMG_MAP_ESRI_FULL);
+      const baseAlpha = 1 - imgmapSmooth(imgmap.zoom, IMG_MAP_ESRI_FULL, IMG_MAP_ESRI_FULL + 0.6);
+
       const findTile = (layer, tx, ty) => {
-        for (let up = 0; up < 4; up++) {
+        for (let up = 0; up < 5; up++) {
           const zz = z - up;
-          if (zz < IMG_MAP_MIN_Z) break;
+          if (zz < (layer === 'b' ? 0 : IMG_MAP_MIN_Z)) break;
           const div = Math.pow(2, up);
           const px = Math.floor(tx / div), py = Math.floor(ty / div);
           const hit = imgmap.cache.get(imgmapTileKey(layer, zz, px, py));
@@ -12461,13 +12418,14 @@ function normalizeSandboxUniverse(value) {
       };
 
       let missing = 0, total = 0;
-      const drawLayer = (layer, alpha) => {
+      const drawLayer = (layer, alpha, filter, track) => {
         g.globalAlpha = alpha;
+        g.filter = filter || 'none';
         for (let ty = y0; ty <= y1; ty++) {
           if (ty < 0 || ty >= n) continue;
           for (let tx = x0; tx <= x1; tx++) {
             const wx = ((tx % n) + n) % n;
-            if (layer === 'i') total++;
+            if (track) total++;
             const src = findTile(layer, wx, ty);
             if (src) {
               const div = Math.pow(2, src.up);
@@ -12476,33 +12434,44 @@ function normalizeSandboxUniverse(value) {
               const sx = (bx - cx) * tilePx + w / 2;
               const sy = (by - cy) * tilePx + h / 2;
               g.drawImage(src.im, sx, sy, Math.ceil(tilePx * div) + 1, Math.ceil(tilePx * div) + 1);
-              if (layer === 'i' && src.up > 0) missing++;
-            } else if (layer === 'i') {
+              if (track && src.up > 0) missing++;
+            } else if (track) {
               missing++;
             }
-            imgmapFetchTile(layer, z, wx, ty, imgmapSchedule);
+            if (layer !== 'i' || esri > 0.02) imgmapFetchTile(layer, z, wx, ty, imgmapSchedule);
           }
         }
         g.globalAlpha = 1;
+        g.filter = 'none';
       };
-      drawLayer('i', 1);
-      if (imgmap.showLabels) drawLayer('l', 0.92);
-      if (missing > 0) {
-        const st = imgmap.$('imgmap-status');
-        st.textContent = `影像加载中 ${Math.max(0, total - missing)}/${total} · 已按比例显示上级影像`;
-        st.classList.add('on');
-        st.classList.remove('imgmap-status-bad');
+
+      // 电影级调色：街道级提饱和、压对比、微提亮；Blue Marble 微提饱和
+      const gradeImagery = imgmap.grade ? 'saturate(1.16) contrast(1.07) brightness(1.03)' : null;
+      const gradeBase = imgmap.grade ? 'saturate(1.12) contrast(1.04)' : null;
+
+      if (baseAlpha > 0.01) drawLayer('b', baseAlpha, gradeBase, esri < 0.5);
+      if (esri > 0.01) drawLayer('i', esri, gradeImagery, esri >= 0.5);
+      if (imgmap.showLabels && imgmap.zoom > 3.2) drawLayer('l', 0.9 * imgmapSmooth(imgmap.zoom, 3.2, 4.5), null, false);
+
+      // 轨道薄雾：高空时给画面一层淡蓝，随下降消散
+      const haze = 0.20 * (1 - imgmapSmooth(imgmap.zoom, 4.2, 7.5));
+      if (haze > 0.005) {
+        g.globalAlpha = haze;
+        g.fillStyle = '#7fb0dc';
+        g.fillRect(0, 0, w, h);
+        g.globalAlpha = 1;
       }
 
-      imgmap.$('imgmap-zval').textContent = 'z' + imgmap.zoom.toFixed(1);
-      imgmap.$('imgmap-coord').textContent =
-        `${Math.abs(imgmap.lat).toFixed(4)}°${imgmap.lat >= 0 ? 'N' : 'S'}  ` +
-        `${Math.abs(imgmap.lon).toFixed(4)}°${imgmap.lon >= 0 ? 'E' : 'W'}`;
-      // 屏幕像素对应的地面尺度（赤道处）
-      const metersPerPixel = 156543.03392 * Math.cos(imgmap.lat * Math.PI / 180) / Math.pow(2, imgmap.zoom);
-      imgmap.$('imgmap-scale').textContent = metersPerPixel >= 1000
-        ? `${(metersPerPixel / 1000).toFixed(1)} km/px`
-        : `${metersPerPixel.toFixed(1)} m/px`;
+      if (missing > 0 && !imgmap.busy) {
+        const st = imgmap.$('imgmap-status');
+        st.textContent = `影像加载中 ${Math.max(0, total - missing)}/${total}`;
+        st.classList.add('on');
+        st.classList.remove('imgmap-status-bad');
+        clearTimeout(imgmap.statusTimer);
+        imgmap.statusTimer = setTimeout(() => st.classList.remove('on'), 1600);
+      } else if (!missing) {
+        imgmap.$('imgmap-status').classList.remove('on');
+      }
     }
 
     // =========================================================================
@@ -12514,6 +12483,10 @@ function normalizeSandboxUniverse(value) {
     const IMG_MOON_R = IMG_EARTH_R * 0.2727;
     const IMG_MOON_DIST = IMG_EARTH_R * 5.2;
     const IMG_SUN_DIR = new THREE.Vector3(0.70, 0.20, 0.685).normalize();
+    const IMG_KM_PER_UNIT = 6371 / IMG_EARTH_R;
+    const IMG_DIVE = { hold: 1100, dive: 5800, rise: 2600, fov1: 40 };
+    const IMG_CREDIT_ORBIT = '数据来源 NASA Blue Marble · NASA GSFC / Reto Stöckli · USGS Astrogeology · Solar System Scope (CC BY 4.0)';
+    const IMG_CREDIT_DETAIL = '影像 © Esri · Maxar · Earthstar Geographics · NASA GIBS Blue Marble · 标注 © OpenStreetMap contributors';
 
     const IMG_PLANETS = [
       { id: 'mercury', name: '水星', color: '#a8a29e', r: 8,    pos: [-560, -70, 420] },
@@ -13518,21 +13491,71 @@ function normalizeSandboxUniverse(value) {
       return best;
     }
 
-    function imgLandmarkPose(lm) {
+    function nowMs() { return (typeof performance !== 'undefined' ? performance.now() : Date.now()); }
+    function imgEaseInOut(p) { return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; }
+    function imgSmooth(v, a, b) {
+      const t = THREE.MathUtils.clamp((v - a) / (b - a), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    // 地表法向（随地球自转变化；俯冲期间自转锁定）
+    function imgLandmarkNormal(lm) {
+      const local = imgLatLonToVec3(lm.lat, lm.lon, 1);
+      return local.applyQuaternion(imager.bodies.earth.mesh.quaternion).normalize();
+    }
+    function imgLocalNorth(n) {
+      const east = new THREE.Vector3(0, 1, 0).cross(n);
+      if (east.lengthSq() < 1e-8) east.set(1, 0, 0);
+      east.normalize();
+      return new THREE.Vector3().crossVectors(n, east).normalize();
+    }
+    function imgLocalEast(n) {
+      const e = new THREE.Vector3(0, 1, 0).cross(n);
+      if (e.lengthSq() < 1e-8) e.set(1, 0, 0);
+      return e.normalize();
+    }
+
+    // 地标上空的悬停机位：正对地标、北向上
+    function imgHoldPose(lm) {
       const earth = imgEarthWorldPos(new THREE.Vector3());
       const R = IMG_EARTH_R;
-      const local = imgLatLonToVec3(lm.lat, lm.lon, 1);
-      const world = local.clone().applyQuaternion(imager.bodies.earth.mesh.quaternion).normalize();
-      const alt = R * (lm.alt || 0.15);
-      const pos = earth.clone().add(world.clone().multiplyScalar(R + alt));
-      // 沿地表斜向俯视：地平线可见
-      const east = new THREE.Vector3(0, 1, 0).cross(world).normalize();
-      const north = new THREE.Vector3().crossVectors(world, east).normalize();
-      const look = earth.clone()
-        .add(world.clone().multiplyScalar(R))
-        .add(north.clone().multiplyScalar(alt * 2.4))
-        .add(east.clone().multiplyScalar(alt * 0.8));
-      return { pos, look, fov: 52, up: world.clone() };
+      const n = imgLandmarkNormal(lm);
+      return {
+        pos: earth.clone().add(n.clone().multiplyScalar(R * 1.62)),
+        look: earth.clone().add(n.clone().multiplyScalar(R)),
+        fov: 50, up: imgLocalNorth(n)
+      };
+    }
+    // 地标正上方、指定高度的机位
+    function imgNadirPose(lm, alt, fov) {
+      const earth = imgEarthWorldPos(new THREE.Vector3());
+      const R = IMG_EARTH_R;
+      const n = imgLandmarkNormal(lm);
+      return {
+        pos: earth.clone().add(n.clone().multiplyScalar(R + alt)),
+        look: earth.clone().add(n.clone().multiplyScalar(R)),
+        fov, up: imgLocalNorth(n)
+      };
+    }
+
+    // 让 3D 视角覆盖的地面宽度与影像层一致（Web Mercator）
+    function imgGroundWidthForZoom(z, lat) {
+      const w = window.innerWidth || 1280;
+      return w * 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z);
+    }
+    function imgMatchZoom(alt, fov, lat) {
+      const w = window.innerWidth || 1280, h = window.innerHeight || 720;
+      const widthM = 2 * alt * IMG_KM_PER_UNIT * 1000 * Math.tan(THREE.MathUtils.degToRad(fov) / 2) * (w / h);
+      const mpp = widthM / w;
+      return THREE.MathUtils.clamp(
+        Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) / mpp), IMG_MAP_MIN_Z + 0.3, IMG_MAP_MAX_Z);
+    }
+    function imgAltForZoom(z, fov, lat) {
+      const widthM = imgGroundWidthForZoom(z, lat);
+      return widthM / (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) / 1000 / IMG_KM_PER_UNIT;
+    }
+    function imgTargetZoom(lm) {
+      return { '城市': 15.6, '景区': 14.6, '古迹': 16.0, '地貌': 12.8 }[lm.type] || 14.5;
     }
 
     function imgFlyTo(pose, dur, arc) {
@@ -13561,6 +13584,7 @@ function normalizeSandboxUniverse(value) {
       if (!imager || !imager.queue.length) return;
       const step = imager.queue.shift();
       imager.pending = step;
+      if (typeof step.action === 'function') { step.action(); return; }
       imgFlyTo(step.pose, step.dur, step.arc);
     }
 
@@ -13587,7 +13611,12 @@ function normalizeSandboxUniverse(value) {
 
     function imgGotoPreset(key, opts) {
       if (!imager) return;
+      if (key === 'landmark') {
+        imgDiveTo((opts && opts.landmark) || imgBestLandmark());
+        return;
+      }
       if (!(opts && opts.fromTour)) imgStopTour();
+      imgAbortDetail();
       let meta = IMG_PRESET_META[key];
       if (!meta && imager.bodies[key]) {
         const nm = (IMG_PLANETS.find((x) => x.id === key) || {}).name || '天体';
@@ -13595,43 +13624,173 @@ function normalizeSandboxUniverse(value) {
       }
       if (!meta) meta = IMG_PRESET_META.global;
       imager.preset = key;
+      imager.landmark = null;
       imager.lockSpin = !meta.spin;
       imager.freezeMoon = !!meta.freeze;
       if (meta.focus) imgSetFocus(meta.focus, false);
-
-      if (key === 'landmark') {
-        const lm = (opts && opts.landmark) || imgBestLandmark();
-        imager.landmark = lm;
-        const finalPose = imgLandmarkPose(lm);
-        const earth = imgEarthWorldPos(new THREE.Vector3());
-        const midDir = finalPose.pos.clone().sub(earth).normalize();
-        const mid = {
-          pos: earth.clone().add(midDir.multiplyScalar(IMG_EARTH_R * 1.55)),
-          look: earth.clone().add(midDir.clone().multiplyScalar(IMG_EARTH_R * 0.2)),
-          fov: 50
-        };
-        imgFlyChain([
-          { pose: mid, dur: 1.5, arc: 0.22 },
-          { pose: finalPose, dur: 2.1, arc: 0.06 }
-        ]);
-        imgSetTitle('三维地形');
-        imgCaption('飞往地标 · ' + lm.name);
-        const pc = document.getElementById('img-place-card');
-        if (pc) {
-          pc.classList.add('on');
-          const q = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
-          q('img-place-name', lm.name);
-          q('img-place-country', lm.country + ' · ' + lm.region);
-          q('img-place-meta', `${lm.type}  ${Math.abs(lm.lat).toFixed(4)}°${lm.lat >= 0 ? 'N' : 'S'}  ${Math.abs(lm.lon).toFixed(4)}°${lm.lon >= 0 ? 'E' : 'W'}`);
-          q('img-place-desc', lm.desc || '');
-        }
-        return;
-      }
+      const pc = document.getElementById('img-place-card');
+      if (pc) pc.classList.remove('on');
 
       const pose = imgPresetPose(key);
       imgFlyTo(pose, opts && opts.dur ? opts.dur : 1.9, 0.2);
       imgSetTitle(meta.title);
       if (meta.caption) imgCaption(meta.caption);
+    }
+
+    // =========================================================================
+    // 一镜到底：飞到地标上空 → 悬停 → 影像层与相机同比例推进 → 地表漫游
+    // =========================================================================
+    function imgShowPlaceCard(lm) {
+      const pc = document.getElementById('img-place-card');
+      if (!pc) return;
+      pc.classList.add('on');
+      const q = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      q('img-place-name', lm.name);
+      q('img-place-country', lm.country + ' · ' + lm.region);
+      q('img-place-meta', `${lm.type}  ${Math.abs(lm.lat).toFixed(4)}°${lm.lat >= 0 ? 'N' : 'S'}  ${Math.abs(lm.lon).toFixed(4)}°${lm.lon >= 0 ? 'E' : 'W'}`);
+      q('img-place-desc', lm.desc || '');
+    }
+    function imgSetCredit(text) {
+      const el = document.getElementById('img-credit-body');
+      if (el) el.textContent = text || IMG_CREDIT_ORBIT;
+    }
+
+    // 从漫游 / 俯冲中立即脱身（用户改选了别的目标）
+    function imgAbortDetail() {
+      if (!imager) return;
+      if (imager.detail) {
+        imager.detail = null;
+        document.body.classList.remove('img-detail');
+        imgSetCredit(null);
+      }
+      if (imager.descent) imager.descent = null;
+      if (typeof imgmapClose === 'function') { imgmapSetInteractive(false); imgmapClose(true); }
+      // 把相机抬到安全高度，避免后续插值穿过地面
+      if (camera.position.length() < IMG_EARTH_R * 1.05) {
+        imgApplyPose(imgHoldPose(imager.landmark || IMG_LANDMARKS[0]), 50);
+      }
+    }
+
+    function imgDiveTo(lm) {
+      if (!imager || !lm) return;
+      imgStopTour();
+      imgAbortDetail();
+      imager.preset = 'landmark';
+      imager.landmark = lm;
+      imager.lockSpin = true;        // 锁定自转，地标位置保持不变
+      imager.freezeMoon = true;
+      imager.focus = 'earth';
+      imgSetFocus('earth', false);
+      imgSunOverLandmark(lm, 2.4);   // 太阳平滑移到地标斜上方
+      imgSetTitle('飞往地标');
+      imgCaption('飞往 · ' + lm.name);
+      imgShowPlaceCard(lm);
+      imgFlyChain([
+        { pose: imgHoldPose(lm), dur: 2.6, arc: 0.2 },
+        { action: () => imgStartDive(lm) }
+      ]);
+    }
+
+    function imgStartDive(lm) {
+      const hold = imgHoldPose(lm);
+      const zStart = imgMatchZoom(hold.pos.distanceTo(hold.look), hold.fov, lm.lat);
+      imager.descent = {
+        lm, phase: 'hold', t0: nowMs(), hold,
+        zStart, zEnd: imgTargetZoom(lm), diveDur: IMG_DIVE.dive,
+        fov0: hold.fov, fov1: IMG_DIVE.fov1
+      };
+      // 悬停期间影像层以透明状态预加载
+      if (typeof imgmapBegin === 'function') imgmapBegin(lm, zStart);
+    }
+
+    function imgUpdateDescent(now) {
+      const d = imager.descent;
+      if (!d) return;
+      const lm = d.lm;
+      const t = now - d.t0;
+      if (d.phase === 'hold') {
+        imgApplyPose(d.hold, d.hold.fov);
+        if (t >= IMG_DIVE.hold) {
+          d.phase = 'dive';
+          d.t0 = now;
+          imgCaption(lm.name);
+          imgSetCredit(IMG_CREDIT_DETAIL);
+        }
+        return;
+      }
+      const rising = d.phase === 'rise';
+      const p = Math.min(1, t / d.diveDur);
+      const e = imgEaseInOut(p);
+      const z = THREE.MathUtils.lerp(d.zStart, d.zEnd, rising ? 1 - e : e);
+      const fov = THREE.MathUtils.lerp(d.fov0, d.fov1, rising ? 1 - e : e);
+      if (typeof imgmapSetView === 'function') {
+        const lon = rising ? THREE.MathUtils.lerp(d.fromLon, lm.lon, e) : lm.lon;
+        const lat = rising ? THREE.MathUtils.lerp(d.fromLat, lm.lat, e) : lm.lat;
+        imgmapSetView(lon, lat, z);
+      }
+      if (rising) {
+        imgmapFade(1 - imgSmooth(p, 0.35, 0.92), 1);
+        imgmapSetFlash(0);
+      } else {
+        // 前半段是 3D 影像与平面影像的溶解：缩短双重曝光，并用穿云高光遮住差异
+        const fade = imgSmooth(p, 0, 0.30);
+        imgmapFade(fade, imgSmooth(p, 0, 0.62));
+        const w = imgSmooth(p, 0.02, 0.17) * (1 - imgSmooth(p, 0.17, 0.34));
+        imgmapSetFlash(0.42 * w);
+      }
+      const alt = Math.max(IMG_EARTH_R * 0.0025, imgAltForZoom(z, fov, lm.lat));
+      imgApplyPose(imgNadirPose(lm, alt), fov);
+
+      if (p >= 1) {
+        imager.descent = null;
+        imgmapSetFlash(0);
+        if (rising) imgFinishRise(lm);
+        else imgEnterDetail(lm);
+      }
+    }
+
+    function imgEnterDetail(lm) {
+      imager.detail = lm;
+      document.body.classList.add('img-detail');
+      if (typeof imgmapSetInteractive === 'function') imgmapSetInteractive(true);
+      imgmapFade(1, 1);
+      imager.tween = null;
+      imager.queue = [];
+      imgSetTitle(lm.name);
+      imgCaption('拖拽平移 · 滚轮缩放 · Esc 返回地球', true);
+      imgSetCredit(IMG_CREDIT_DETAIL);
+    }
+
+    function imgReturnFromDetail() {
+      if (!imager || !imager.detail || imager.descent) return;
+      const lm = imager.detail;
+      const hold = imgHoldPose(lm);
+      const zStart = imgMatchZoom(hold.pos.distanceTo(hold.look), hold.fov, lm.lat);
+      imager.detail = null;            // 恢复 3D 渲染
+      document.body.classList.remove('img-detail');
+      imgmapSetInteractive(false);
+      imager.descent = {
+        lm, phase: 'rise', t0: nowMs(), hold,
+        zStart, zEnd: imgmap ? imgmap.zoom : 12, diveDur: IMG_DIVE.rise,
+        fromLon: imgmap ? imgmap.lon : lm.lon, fromLat: imgmap ? imgmap.lat : lm.lat,
+        fov0: IMG_DIVE.fov1, fov1: hold.fov
+      };
+      imgSetTitle('飞离地标');
+      imgSetCredit(null);
+    }
+
+    function imgFinishRise(lm) {
+      imgmapClose(false);
+      imager.preset = 'global';
+      imager.landmark = null;
+      imager.lockSpin = false;
+      imager.freezeMoon = false;
+      const pc = document.getElementById('img-place-card');
+      if (pc) pc.classList.remove('on');
+      imgSetFocus('earth', false);
+      imgFlyTo(imgPresetPose('global'), 2.2, 0.2);
+      imgSetTitle('全球影像');
+      imgCaption('全球影像 · 蓝色家园');
     }
 
     function imgSetFocus(id, fly) {
@@ -13655,34 +13814,66 @@ function normalizeSandboxUniverse(value) {
 
     // ---------- 太阳时刻、昼面构图、自动巡览 ----------
     let imgTourTimer = 0;
-    const IMG_TOUR_STEPS = ['global', 'fromMoon', 'moonOrbit', 'moonSurface', 'mars', 'landmark'];
+    const IMG_TOUR_STEPS = ['global', 'fromMoon', 'moonOrbit', 'moonSurface', 'mars'];
     let imgTourIndex = 0;
 
-    function imgSetSunHour(hour, sourceEvent) {
-      if (!imager) return;
-      const h = imgmapClamp(Number(hour) || 0, 0, 24);
+    function imgSunDirFromHour(h) {
       // 24 小时映射到绕 Y 轴一整圈；保持约 11° 的太阳高度
       const az = (h / 24) * Math.PI * 2 - Math.PI / 2;
-      IMG_SUN_DIR.set(Math.cos(az) * 0.978, 0.20, Math.sin(az) * 0.978).normalize();
-      // 所有 uSunDir 共用同一 Vector3；只需更新太阳光斑位置
+      return new THREE.Vector3(Math.cos(az) * 0.978, 0.20, Math.sin(az) * 0.978).normalize();
+    }
+    function imgSyncSun() {
+      if (!imager) return;
       if (imager.sunGroup) {
         for (const spr of imager.sunGroup.children) spr.position.copy(IMG_SUN_DIR).multiplyScalar(1350);
       }
+      const az = Math.atan2(IMG_SUN_DIR.z, IMG_SUN_DIR.x);
+      const h = ((az + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
       const hh = Math.floor(h), mm = Math.round((h - hh) * 60);
       const el = document.getElementById('img-sun-time');
       if (el) el.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+      const sl = document.getElementById('img-sun-slider');
+      if (sl && document.activeElement !== sl) sl.value = String(h);
+    }
+    function imgSetSunDir(dir, dur) {
+      if (!imager) return;
+      const target = dir.clone().normalize();
+      if (!dur) { imager.sunTween = null; IMG_SUN_DIR.copy(target); imgSyncSun(); return; }
+      imager.sunTween = { from: IMG_SUN_DIR.clone(), to: target, t0: nowMs(), dur };
+    }
+    function imgUpdateSunTween(now) {
+      const tw = imager.sunTween;
+      if (!tw) return;
+      const p = Math.min(1, (now - tw.t0) / (tw.dur * 1000));
+      IMG_SUN_DIR.copy(tw.from).lerp(tw.to, imgEaseInOut(p)).normalize();
+      imgSyncSun();
+      if (p >= 1) imager.sunTween = null;
+    }
+    function imgSetSunHour(hour, sourceEvent) {
+      if (!imager) return;
+      const h = imgmapClamp(Number(hour) || 0, 0, 24);
+      imgSetSunDir(imgSunDirFromHour(h), 0);
       if (!sourceEvent) {
         const sl = document.getElementById('img-sun-slider');
         if (sl) sl.value = String(h);
       }
+    }
+    // 把太阳移到地标斜上方，保证俯冲全程地表被照亮
+    function imgSunOverLandmark(lm, dur) {
+      const n = imgLandmarkNormal(lm);
+      const dir = n.clone()
+        .add(imgLocalNorth(n).multiplyScalar(0.55))
+        .add(imgLocalEast(n).multiplyScalar(0.38))
+        .normalize();
+      imgSetSunDir(dir, dur);
     }
 
     function imgFaceSun() {
       if (!imager) return;
       const camDir = camera.position.clone().sub(imgEarthWorldPos(new THREE.Vector3())).normalize();
       let az = Math.atan2(camDir.z, camDir.x);
-      let hour = ((az + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
-      imgSetSunHour(hour, false);
+      const hour = ((az + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+      imgSetSunDir(imgSunDirFromHour(hour), 0.6);
       imgCaption('日照面已朝向观测者');
     }
 
@@ -13707,10 +13898,6 @@ function normalizeSandboxUniverse(value) {
     }
 
     function imgSetTitle(text) {
-      if (text !== '三维地形') {
-        const pc = document.getElementById('img-place-card');
-        if (pc) pc.classList.remove('on');
-      }
       const el = document.getElementById('img-scene-title');
       if (!el) return;
       el.style.opacity = '0';
@@ -13718,14 +13905,15 @@ function normalizeSandboxUniverse(value) {
     }
 
     let imgCaptionTimer = 0;
-    function imgCaption(text) {
+    function imgCaption(text, small) {
       const el = document.getElementById('img-caption');
       if (!el) return;
       if (!text) { el.classList.remove('on'); return; }
       el.textContent = text;
+      el.classList.toggle('sm', !!small);
       el.classList.add('on');
       clearTimeout(imgCaptionTimer);
-      imgCaptionTimer = setTimeout(() => el.classList.remove('on'), 2600);
+      imgCaptionTimer = setTimeout(() => el.classList.remove('on'), small ? 4200 : 2600);
     }
 
     // =========================================================================
@@ -13763,10 +13951,10 @@ function normalizeSandboxUniverse(value) {
       viewPop.classList.add('img-pop-wide');
       const types = ['全部', '城市', '景区', '地貌', '古迹'];
       viewPop.innerHTML = `
-        <div class="img-pop-head">视角预设</div>
+        <div class="img-pop-head">轨道机位</div>
         ${viewItems.map((v) => `<button type="button" class="img-pop-item" data-view="${v.key}">${v.label}<span class="img-pop-tick">●</span></button>`).join('')}
-        <button type="button" class="img-pop-item img-pop-strong" data-view="map">🛰 卫星详查（可缩放至房屋）</button>
         <div class="img-pop-head" style="margin-top:6px">地标 · ${IMG_LANDMARKS.length} 处</div>
+        <div class="img-pop-hint">选择任意地标，镜头会自动飞到上空、悬停，再一镜到底推进到地表，可继续缩放到房屋与树木。</div>
         <div class="img-pop-search">
           <input type="search" id="img-place-search" placeholder="搜索国家 / 城市 / 景区…" autocomplete="off">
           <div class="img-pop-types">${types.map((t, i) => `<button type="button" data-type="${t}" class="${i === 0 ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -13817,12 +14005,7 @@ function normalizeSandboxUniverse(value) {
 
       viewPop.querySelectorAll('[data-view]').forEach((el) => {
         el.addEventListener('click', () => {
-          if (el.dataset.view === 'map') {
-            if (imager.landmark) imgmapOpen(imager.landmark);
-            else imgmapOpen(IMG_LANDMARKS[0]);
-          } else {
-            imgGotoPreset(el.dataset.view);
-          }
+          imgGotoPreset(el.dataset.view);
           viewPop.querySelectorAll('.img-pop-item').forEach((o) => o.classList.toggle('on', o === el));
           viewPop.classList.remove('on');
         });
@@ -13858,9 +14041,13 @@ function normalizeSandboxUniverse(value) {
       diagBtn && diagBtn.addEventListener('click', () => { togglePop(diagPop, diagBtn); imgRenderDiag(); });
 
       act('fromMoon') && act('fromMoon').addEventListener('click', () => imgGotoPreset('fromMoon'));
-      act('landmark') && act('landmark').addEventListener('click', () => imgGotoPreset('landmark'));
-      act('map') && act('map').addEventListener('click', () => {
-        imgmapOpen(imager.landmark || imgBestLandmark());
+      act('back') && act('back').addEventListener('click', () => imgReturnFromDetail());
+      const labelBtn = act('labels');
+      labelBtn && labelBtn.addEventListener('click', () => {
+        if (!imgmap) return;
+        imgmap.showLabels = !imgmap.showLabels;
+        labelBtn.classList.toggle('on', imgmap.showLabels);
+        imgmapSchedule();
       });
       const sunSlider = document.getElementById('img-sun-slider');
       sunSlider && sunSlider.addEventListener('input', (e) => imgSetSunHour(e.target.value, true));
@@ -13870,10 +14057,6 @@ function normalizeSandboxUniverse(value) {
         try { takeScreenshot(); } catch (e) { showToast('截图不可用'); }
       });
 
-      const placeGo = document.getElementById('img-place-go');
-      placeGo && placeGo.addEventListener('click', () => {
-        if (imager.landmark) imgmapOpen(imager.landmark);
-      });
 
       const credit = document.getElementById('img-credit');
       credit && credit.addEventListener('click', () => credit.classList.toggle('collapsed'));
@@ -13990,6 +14173,7 @@ function normalizeSandboxUniverse(value) {
 
     function imagerHome() {
       if (!imager) return;
+      imgAbortDetail();
       imager.tween = null;
       imager.queue = [];
       imager.preset = 'global';
@@ -14003,7 +14187,7 @@ function normalizeSandboxUniverse(value) {
 
     function imagerExit() {
       imgStopTour();
-      if (typeof imgmapClose === 'function') imgmapClose();
+      if (imager) imgAbortDetail();
       const pc = document.getElementById('img-place-card');
       if (pc) pc.classList.remove('on');
       if (!imagerEntered) return;
@@ -14091,10 +14275,25 @@ function normalizeSandboxUniverse(value) {
       const dot = THREE.MathUtils.clamp(viewDir.dot(up.clone().negate()), -1, 1);
       const pitch = THREE.MathUtils.radToDeg(Math.acos(dot));
 
+      const sunAltEl = document.getElementById('img-sun-alt');
+      const inDetail = imager.detail || (imager.descent && imager.descent.phase !== 'rise');
+      const setLabel = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      if (inDetail && imgmap) {
+        setLabel('img-tl-l1', '级别');
+        setLabel('img-tl-l2', '比例');
+        setLabel('img-tl-l3', '坐标');
+        zoomEl.textContent = 'z' + imgmap.zoom.toFixed(1);
+        pitchEl.textContent = imgmapMetrics().scale;
+        sunAltEl.textContent =
+          `${Math.abs(imgmap.lat).toFixed(3)}°${imgmap.lat >= 0 ? 'N' : 'S'} ${Math.abs(imgmap.lon).toFixed(3)}°${imgmap.lon >= 0 ? 'E' : 'W'}`;
+        return;
+      }
+      setLabel('img-tl-l1', '缩放');
+      setLabel('img-tl-l2', '俯仰角');
+      setLabel('img-tl-l3', '太阳');
       zoomEl.textContent = zoom.toFixed(2);
       pitchEl.textContent = pitch.toFixed(1) + '\u00b0';
-      const sunAltEl = document.getElementById('img-sun-alt');
-      if (sunAltEl) sunAltEl.textContent = Math.round(THREE.MathUtils.radToDeg(Math.asin(IMG_SUN_DIR.y))) + '°';
+      if (sunAltEl) sunAltEl.textContent = Math.round(THREE.MathUtils.radToDeg(Math.asin(IMG_SUN_DIR.y))) + '\u00b0';
     }
 
     function imgClockTick() {
@@ -14107,6 +14306,7 @@ function normalizeSandboxUniverse(value) {
     }
 
     let imgClockAcc = 0;
+    function nowWall0() { return (typeof performance !== 'undefined' ? performance.now() : Date.now()); }
     function imagerFrame(dt) {
       if (!imager || state.currentScale !== 'L0I') return;
       const t = dt || 0.016;
@@ -14156,13 +14356,12 @@ function normalizeSandboxUniverse(value) {
         imager.flare.streak.material.opacity = 0.42 * vis;
       }
 
-      // 机位
-      if (imager.tween) imgUpdateTween(t);
-      else if (imager.preset === 'landmark' && imager.landmark && !imager.lockSpin) {
-        // 地标机位跟随地表自转
-        const pose = imgLandmarkPose(imager.landmark);
-        imgApplyPose(pose, camera.fov);
-      }
+      // 太阳方向平滑过渡
+      if (imager.sunTween) imgUpdateSunTween(nowWall0());
+
+      // 机位：俯冲推进优先，其次常规飞行
+      if (imager.descent) imgUpdateDescent(nowWall0());
+      else if (imager.tween) imgUpdateTween(t);
 
       imager._trace = {
         p: camera.position.toArray().map((v) => Math.round(v * 100) / 100),
@@ -14196,6 +14395,13 @@ function normalizeSandboxUniverse(value) {
         title: (document.getElementById('img-scene-title') || {}).textContent,
         zoom: (document.getElementById('img-zoom') || {}).textContent,
         pitch: (document.getElementById('img-pitch') || {}).textContent,
+        detail: !!imager.detail,
+        descent: imager.descent ? imager.descent.phase : null,
+        landmark: imager.landmark ? imager.landmark.id : null,
+        map: imgmap ? {
+          open: imgmap.open, zoom: +imgmap.zoom.toFixed(2),
+          opacity: +parseFloat(getComputedStyle(imgmap.host).opacity).toFixed(2)
+        } : null,
         globalPose: pose.pos.toArray().map((v) => Math.round(v * 1000) / 1000)
       };
     }
@@ -14208,7 +14414,7 @@ function normalizeSandboxUniverse(value) {
         goto: (k, o) => imgGotoPreset(k, o),
         landmark: (id) => {
           const lm = IMG_LANDMARKS.find((l) => l.id === id) || IMG_LANDMARKS[0];
-          return imgLandmarkPose(lm);
+          return imgHoldPose(lm);
         },
         enter: () => switchScale('L0I'),
         snapshot: () => imagerSnapshot(),
@@ -14218,7 +14424,25 @@ function normalizeSandboxUniverse(value) {
         moonWorld: () => imgMoonWorldPos(new THREE.Vector3()),
         renderInfo: () => ({ ...renderer.info.render }),
         landmarks: () => IMG_LANDMARKS,
-        map: () => imgmap
+        map: () => imgmap,
+        dive: (id) => imgDiveTo(IMG_LANDMARKS.find((l) => l.id === id) || IMG_LANDMARKS[0]),
+        leave: () => imgReturnFromDetail(),
+        hudOverlaps: () => {
+          const els = [...document.querySelectorAll('#imager-hud .img-card')].filter((e) => {
+            const cs = getComputedStyle(e);
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            return !e.classList.contains('img-pop') || e.classList.contains('on');
+          });
+          const rects = els.map((e) => ({ id: e.id || e.className, r: e.getBoundingClientRect() }));
+          const out = [];
+          for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i].r, b = rects[j].r;
+            const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (ox > 2 && oy > 2) out.push([rects[i].id, rects[j].id, Math.round(ox), Math.round(oy)]);
+          }
+          return out;
+        }
       };
     } catch (e) { /* noop */ }
 
@@ -16743,7 +16967,7 @@ function normalizeSandboxUniverse(value) {
       if(fpsTimer===0){updateDynamicsValues();syncMotionUI();}
       syncMotionTrailVisibility();
       scene.children.forEach(o=>{if(o.userData.skyBackground)o.position.copy(camera.position);});
-      composer.render();
+      if(!(state.currentScale==='L0I'&&imager&&imager.detail)) composer.render();
     }
 
     window.addEventListener('resize',()=>resizeViewport());

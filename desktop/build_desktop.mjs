@@ -77,7 +77,7 @@ const desktopDeps = Object.fromEntries(Object.entries(rootPkg.dependencies || {}
 const stagePkg = {
   name: 'cosmic-atlas-sandbox2',
   productName: '万象寰宇-宇宙沙盘2',
-  version: '3.2.0',
+  version: '3.2.1',
   description: '万象寰宇 · 宇宙沙盘 2 & 25,262 条星海百科桌面独立版',
   author: 'Cosmic Atlas Studio',
   main: 'desktop/main.cjs',

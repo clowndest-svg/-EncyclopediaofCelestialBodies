@@ -43,57 +43,53 @@ await page.waitForTimeout(350);
 check('按名称搜索有效', await page.locator('#img-place-list [data-landmark]').count() === 1);
 await page.screenshot({ path: `${OUT}/02-landmark-browser.png`, timeout: 120000 });
 
-// 3. 选择地标
+// 3. 选择地标 → 一镜到底俯冲（无需二次点击）
 await page.locator('#img-place-list [data-landmark]').first().click();
-await page.waitForTimeout(5200);
+await page.waitForFunction(() => window.__atlas.snapshot().imager.descent === 'hold', { timeout: 30000 });
+check('悬停阶段：影像层预加载且透明', await page.evaluate(() => {
+  const m = window.__atlas.snapshot().imager.map;
+  return m.open && m.opacity < 0.1 && m.zoom < 7;
+}));
+await page.waitForFunction(() => window.__atlas.snapshot().imager.detail === true, { timeout: 40000 });
 const placeName = await page.locator('#img-place-name').innerText();
 check('地标信息卡显示', placeName === '北京故宫', placeName);
 check('信息卡可见', await page.locator('#img-place-card.on').count() === 1);
 await page.screenshot({ path: `${OUT}/03-landmark.png`, timeout: 120000 });
 
-// 4. 卫星详查
-await page.locator('#img-place-go').click();
-await page.waitForTimeout(3500);
-check('详查覆盖层打开', await page.locator('#img-map.on').count() === 1);
-const z0 = await page.locator('#imgmap-zval').innerText();
-check('详查初始 z≥13', parseFloat(z0.slice(1)) >= 13, z0);
-const scale0 = await page.locator('#imgmap-scale').innerText();
+// 4. 地表漫游：缩放到建筑级、平移、标注、返回
+const m0 = await page.evaluate(() => window.__atlas.snapshot().imager.map);
+check('到达即进入高缩放级别 z≥15', m0.zoom >= 15.6, m0.zoom);
+const scale0 = await page.locator('#img-pitch').innerText().catch(() => '');
 await page.screenshot({ path: `${OUT}/04-satellite.png`, timeout: 120000 });
 
-// 放大到建筑级
-for (let i = 0; i < 11; i++) {
-  await page.locator('#imgmap-zin').click();
-  await page.waitForTimeout(220);
-}
-await page.waitForTimeout(5000);
-const z1 = await page.locator('#imgmap-zval').innerText();
-const scale1 = await page.locator('#imgmap-scale').innerText();
-check('可缩放到建筑级 z≥19', parseFloat(z1.slice(1)) >= 18.5, `${z0} → ${z1}`);
+await page.mouse.move(720, 450);
+for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(180); }
+await page.waitForTimeout(4000);
+const m1 = await page.evaluate(() => window.__atlas.snapshot().imager.map);
+check('可缩放到建筑级 z≥19', m1.zoom >= 18.5, `${m0.zoom} → ${m1.zoom}`);
+const scale1 = await page.locator('#img-pitch').innerText();
 check('比例尺进入米级', /m\/px/.test(scale1), `${scale0} → ${scale1}`);
 
-// 平移
-const canvas = page.locator('#imgmap-canvas');
-const box = await canvas.boundingBox();
-await page.mouse.move(box.x + 500, box.y + 400);
+const c0 = await page.locator('#img-sun-alt').innerText();
+await page.mouse.move(720, 450);
 await page.mouse.down();
-await page.mouse.move(box.x + 640, box.y + 470, { steps: 8 });
+await page.mouse.move(580, 340, { steps: 8 });
 await page.mouse.up();
-await page.waitForTimeout(1200);
-const coord = await page.locator('#imgmap-coord').innerText();
-check('拖拽平移改变坐标', coord.length > 8, coord);
+await page.waitForTimeout(1000);
+const c1 = await page.locator('#img-sun-alt').innerText();
+check('拖拽平移改变坐标', c0 !== c1, [c0, c1]);
 await page.screenshot({ path: `${OUT}/05-satellite-z19.png`, timeout: 120000 });
 
-// 标注开关
-await page.locator('#imgmap-label').click();
-await page.waitForTimeout(400);
-check('标注开关可切换', !(await page.locator('#imgmap-label').getAttribute('class')).includes('on'));
+await page.locator('[data-img-act="labels"]').click();
+await page.waitForTimeout(300);
+check('标注开关可切换', !(await page.locator('[data-img-act="labels"]').getAttribute('class')).includes('on'));
 
-// 返回地球
-await page.locator('#imgmap-back').click();
-await page.waitForTimeout(700);
-check('返回地球关闭覆盖层', await page.locator('#img-map.on').count() === 0);
-
-await page.waitForFunction(() => parseFloat(getComputedStyle(document.getElementById('imager-hud')).opacity) > 0.98, { timeout: 90000 });
+await page.locator('[data-img-act="back"]').click();
+await page.waitForFunction(() => {
+  const i = window.__atlas.snapshot().imager;
+  return i.descent === null && !i.detail && i.preset === 'global';
+}, { timeout: 40000 });
+check('返回地球关闭影像层', !(await page.evaluate(() => window.__atlas.snapshot().imager.map.open)));
 
 // 5. 太阳时刻 / 昼面
 await page.locator('#img-sun-slider').fill('8');
@@ -101,7 +97,7 @@ await page.locator('#img-sun-slider').dispatchEvent('input');
 await page.waitForTimeout(500);
 check('太阳时刻显示更新', (await page.locator('#img-sun-time').innerText()).startsWith('08:'), await page.locator('#img-sun-time').innerText());
 await page.locator('[data-img-act="dayface"]').click({ force: true });
-await page.waitForTimeout(600);
+await page.waitForTimeout(1800);
 const sunHour = await page.locator('#img-sun-time').innerText();
 check('昼面按钮更新太阳方位', sunHour !== '08:00', sunHour);
 

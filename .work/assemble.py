@@ -720,6 +720,9 @@ if (WORK/'imager.js').exists():
     # 8) 主循环钩子
     replace("      controls.update();\n      if(state.currentScale==='L2'",
             "      if (state.currentScale === 'L0I') imagerFrame(rawDt);\n      controls.update();\n      if(state.currentScale==='L2'")
+    # 8.5) 地表漫游期间影像层已完全覆盖 3D 画面：暂停 3D 渲染以省 GPU
+    replace("      composer.render();\n    }\n\n    window.addEventListener('resize',()=>resizeViewport());",
+            "      if(!(state.currentScale==='L0I'&&imager&&imager.detail)) composer.render();\n    }\n\n    window.addEventListener('resize',()=>resizeViewport());")
     # 9) 启动时构建
     replace('        buildL5CosmicWeb();', '        buildL5CosmicWeb();\n        initImager();')
     # 9.5) 「⌖ 全景」在影像台内回到全球机位，避免被 frameOverview 覆盖
